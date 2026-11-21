@@ -37,3 +37,23 @@ def test_workflow_graph_is_wired():
                 assert v[0] in g, v
     assert g["sample"]["inputs"]["model"] == ["lora", 0]
     assert g["cn_lines"]["inputs"]["type"] == "canny/lineart/anime_lineart/mlsd"
+
+
+def test_main_piece_is_weighted_and_first():
+    s = load_style("modern")
+    pos, _ = sdxl_prompts(s, "home office")
+    assert "(a large wooden writing desk" in pos and ":1.3)" in pos
+    assert pos.index("desk") < pos.index("bookshelf")
+
+
+def test_plain_room_called_kitchen_gets_an_island():
+    s = load_style("modern")
+    fitted, _ = sdxl_prompts(s, "kitchen", has_fixtures=True)
+    plain, _ = sdxl_prompts(s, "kitchen", has_fixtures=False)
+    assert "island" not in fitted and "island" in plain
+
+
+def test_controlnet_guides_stay_light():
+    # strong guides from an empty room erase tall furniture (see SDXLSettings)
+    st = SDXLSettings()
+    assert st.depth_strength <= 0.2 and st.depth_end <= 0.4 and st.lines_end <= 0.4

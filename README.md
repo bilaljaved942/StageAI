@@ -9,7 +9,10 @@ Everything runs on **free, open models** on your own machine (Apple Silicon or a
 
 ## Features
 
-- **Web app** (Next.js + FastAPI): upload, pick room type / style / speed, live progress, before/after slider, download
+- **Full-stack web app** (Next.js + FastAPI + PostgreSQL): sign up / log in, upload, pick room type / style / speed,
+  live progress, before/after slider, download
+- **Your rooms, saved**: every upload and every staged version is stored per user, with a "My rooms" history page
+- **Background AI worker**: GPU work runs in a separate process that takes jobs from the database, so jobs survive restarts
 - **Room understanding**: segmentation, depth, perspective lines and room-type suggestion
 - **Furniture generation**: SDXL inpainting guided by ControlNet (depth + lines), so furniture matches the room's perspective
 - **Structure lock**: only new furniture is kept, and the rest of the photo is restored from the original
@@ -54,10 +57,12 @@ It makes up to 3 attempts. If none pass, the best one is returned and flagged fo
 | Layer | Tech |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| API | FastAPI, background job queue (one GPU job at a time), polling for status |
+| API | FastAPI, Pydantic, httpOnly-cookie JWT sessions, Argon2 password hashing |
+| Database | PostgreSQL 17 (Docker), SQLAlchemy 2, Alembic migrations |
+| Worker | Python process that takes jobs from the database (`SELECT … FOR UPDATE SKIP LOCKED`) |
 | Vision | PyTorch (MPS / CUDA), Hugging Face Transformers, OpenCV |
 | Generation | ComfyUI (API mode), SDXL, ControlNet, LoRA |
-| Tests | pytest (mask, prompt, lock logic) |
+| Tests | pytest (vision logic + API: auth, privacy between users, worker), Playwright end-to-end |
 
 ## Project structure
 
@@ -68,10 +73,13 @@ stageai/
 │   ├── generation/    # engines: ComfyUI SDXL (+ fast preview), optional Gemini; prompts, pricing
 │   ├── qc/            # structure lock + quality checks
 │   ├── styles/        # style packs (YAML)
-│   ├── api/server.py  # FastAPI web API
+│   ├── api/           # FastAPI: main.py, auth + rooms routes, models (SQLAlchemy), storage, security
+│   ├── worker.py      # GPU worker: analysis + staging jobs from the database
 │   ├── stager.py      # generate → lock → check → retry loop
 │   └── config.py      # model names, class groups, settings
-├── web/               # Next.js frontend
+├── web/               # Next.js frontend (home, login, sign up, new room, my rooms, room page)
+├── migrations/        # Alembic database migrations
+├── docker-compose.yml # PostgreSQL for local development
 ├── scripts/           # setup_comfy.sh, start_web.sh, start_comfy.sh, analyze.py, stage.py
 ├── tests/
 └── requirements.txt
@@ -83,6 +91,7 @@ stageai/
 - macOS on Apple Silicon (16 GB+ RAM, 32 GB recommended) or Linux with an NVIDIA GPU (12 GB+ VRAM)
 - Python 3.11 and [uv](https://docs.astral.sh/uv/)
 - Node.js 20+
+- Docker (for PostgreSQL)
 - About 15 GB of free disk space for models
 
 ```bash
@@ -96,12 +105,29 @@ uv pip install --python .venv/bin/python -r requirements.txt
 # 3. Frontend dependencies
 cd web && npm install && cd ..
 
-# 4. Start everything (ComfyUI :8188, API :8000, website :3000)
+# 4. Start everything: PostgreSQL (:5433) + migrations, ComfyUI (:8188), API (:8000), AI worker, website (:3000)
 ./scripts/start_web.sh
 ```
 
-Open **http://localhost:3000**. The vision models (SegFormer, Depth Anything, CLIP) download from Hugging Face on
-the first upload.
+Open **http://localhost:3000**, create an account and upload a photo. The vision models (SegFormer, Depth Anything,
+CLIP) download from Hugging Face on the first upload.
+
+Run the parts by hand instead:
+```bash
+docker compose up -d                                   # PostgreSQL
+.venv/bin/alembic upgrade head                         # create / update tables
+./scripts/start_comfy.sh                               # image generator
+.venv/bin/uvicorn stageai.api.main:app --port 8000     # API (no PyTorch, light)
+.venv/bin/python -m stageai.worker                     # AI worker (GPU)
+cd web && npm run dev                                  # website
+```
+
+```
+Browser ──► Next.js (:3000) ──/api/*──► FastAPI (:8000) ──► PostgreSQL (users, rooms, jobs)
+                                             │                    ▲
+                                             ▼                    │ takes queued work
+                                       file storage ◄──── AI worker ──► ComfyUI (SDXL)
+```
 
 Optional settings are in [`.env.example`](.env.example). Defaults work for a local run.
 
@@ -124,14 +150,22 @@ Optional settings are in [`.env.example`](.env.example). Defaults work for a loc
 
 ## API
 
+All routes except `/api/health`, `/api/options` and the auth routes need a logged-in session (httpOnly cookie).
+Every query is filtered by the user, so users only see their own rooms, jobs and files.
+
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/api/health` | API up? ComfyUI up? Queue length |
+| `POST` | `/api/auth/signup` | `{email, password, name}`: create account + log in |
+| `POST` | `/api/auth/login` / `/api/auth/logout` | Start / end the session |
+| `GET` | `/api/auth/me` | The logged-in user |
+| `GET` | `/api/health` | API, worker and ComfyUI status |
 | `GET` | `/api/options` | Styles, room types, speeds |
-| `POST` | `/api/rooms` | Upload a photo (multipart `file`). Runs the analysis and returns `room_id` plus a room-type suggestion. |
-| `POST` | `/api/rooms/{room_id}/stage` | `{room_type, style, engine}` → `job_id` |
-| `GET` | `/api/jobs/{job_id}` | Status (`queued` / `running` / `done` / `failed`), attempts, result URLs |
-| `GET` | `/api/files/...` | Before, result (JPG) and download (PNG) |
+| `POST` | `/api/rooms` | Upload a photo (multipart `file`). The worker analyses it (`queued → analyzing → ready`). |
+| `GET` | `/api/rooms` | My rooms (history) |
+| `GET` / `DELETE` | `/api/rooms/{id}` | A room with all its staged versions / delete it and its files |
+| `POST` | `/api/rooms/{id}/stage` | `{room_type, style, engine}` → a queued job |
+| `GET` | `/api/jobs/{id}` | Status (`queued` / `running` / `done` / `failed`), attempts, result |
+| `GET` | `/api/files/{key}` | A stored image (owner only); `?download=1` to download |
 
 ## Engines
 
@@ -154,12 +188,13 @@ On a cloud GPU (e.g. an RTX 4090) SDXL runs about 5–10× faster than on a Mac.
 - An empty bedroom and an empty living room look alike, so the room type is only a suggestion and the user confirms it.
 - Very thin furniture parts (lamp poles) can be partly lost by the lock's clean-up.
 - Close-up photos with little visible floor are rejected and the user is asked for a wider shot.
-- Jobs and uploads are kept in memory: restarting the API clears them (a database is on the roadmap).
+- One worker handles one job at a time (one GPU); more workers can run against the same database.
 
 ## Roadmap
 
-- [ ] User accounts (sign up / log in)
-- [ ] Database: save each user's uploads and staged results, plus a history page
+- [x] User accounts (sign up / log in)
+- [x] Database: save each user's uploads and staged results, plus a history page
+- [ ] Sign in with Google, password reset
 - [ ] Object storage for images (S3 compatible)
 - [ ] Deploy with a cloud GPU worker
 - [ ] Bulk mode (stage a whole listing), upscaling, cost dashboard

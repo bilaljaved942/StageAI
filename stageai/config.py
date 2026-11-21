@@ -1,7 +1,5 @@
 """Central settings: model names, sizes, and how ADE20K classes are grouped."""
 
-import torch
-
 # ---- Models (all free, downloaded from Hugging Face on first run) ----
 SEGMENTATION_MODEL = "nvidia/segformer-b5-finetuned-ade-640-640"  # labels every pixel (150 ADE20K classes)
 DEPTH_MODEL = "depth-anything/Depth-Anything-V2-Small-hf"  # how far each pixel is
@@ -12,6 +10,8 @@ MAX_SIDE = 1024
 
 
 def get_device() -> str:
+    import torch  # imported here so the web API can use this config without loading PyTorch
+
     if torch.backends.mps.is_available():
         return "mps"  # Apple Silicon GPU
     if torch.cuda.is_available():

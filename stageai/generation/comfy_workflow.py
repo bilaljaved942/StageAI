@@ -26,12 +26,15 @@ class SDXLSettings:
     sampler: str = "dpmpp_2m_sde"
     scheduler: str = "karras"
     denoise: float = 1.0          # inside the mask: draw furniture from scratch
-    # An empty room's depth map says "flat floor", so a strong depth guide stops tall
-    # furniture from appearing. Keep it light and early: enough for perspective only.
-    depth_strength: float = 0.3
-    depth_end: float = 0.5
-    lines_strength: float = 0.4   # straight lines: wall corners, window frames
-    lines_end: float = 0.6
+    # Both guides come from the EMPTY room: its depth says "flat floor, bare wall" and its
+    # lines say "nothing in front of the skirting board". Strong or late guidance therefore
+    # erases tall furniture (beds with headboards, desks, nightstands) and leaves only flat
+    # things (rugs) or one chair. Keep both light and early: enough to set the perspective,
+    # then let the model draw. The structure lock + QC keep the room itself unchanged.
+    depth_strength: float = 0.15
+    depth_end: float = 0.3
+    lines_strength: float = 0.25  # straight lines: wall corners, window frames
+    lines_end: float = 0.35
     speed_lora: str | None = None  # e.g. SDXL-Lightning: fewer steps, faster
 
 

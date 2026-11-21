@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# Start everything for the web app: ComfyUI (8188) + Python API (8000) + Next.js site (3000).
-# Open http://localhost:3000 . Ctrl+C stops all three.
+# Start the whole app:
+#   PostgreSQL (Docker, :5433) -> migrations -> ComfyUI (:8188) -> API (:8000) -> AI worker -> website (:3000)
+# Open http://localhost:3000 . Ctrl+C stops everything except the database container.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-mkdir -p "$ROOT/outputs/logs"
+cd "$ROOT"
+mkdir -p outputs/logs
 trap 'kill 0' EXIT
 
-if ! curl -s 127.0.0.1:8188 >/dev/null; then
-  "$ROOT/scripts/start_comfy.sh" > "$ROOT/outputs/logs/comfy.log" 2>&1 &
-fi
-(cd "$ROOT" && .venv/bin/uvicorn stageai.api.server:app --host 127.0.0.1 --port 8000) > "$ROOT/outputs/logs/api.log" 2>&1 &
-(cd "$ROOT/web" && npm run dev -- --port 3000) > "$ROOT/outputs/logs/web.log" 2>&1 &
+docker compose up -d --wait db
+.venv/bin/alembic upgrade head
 
-echo "Starting... open http://localhost:3000 (logs in outputs/logs/)"
+if ! curl -s 127.0.0.1:8188 >/dev/null; then
+  ./scripts/start_comfy.sh > outputs/logs/comfy.log 2>&1 &
+fi
+.venv/bin/uvicorn stageai.api.main:app --host 127.0.0.1 --port 8000 > outputs/logs/api.log 2>&1 &
+.venv/bin/python -m stageai.worker > outputs/logs/worker.log 2>&1 &
+(cd web && npm run dev -- --port 3000) > outputs/logs/web.log 2>&1 &
+
+echo "Starting... open http://localhost:3000   (logs: outputs/logs/)"
 wait

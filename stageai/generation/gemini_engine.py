@@ -42,7 +42,8 @@ class GeminiEngine(Engine):
     def generate(self, req: GenerationRequest) -> GenerationResult:
         from google.genai import types
 
-        prompt = gemini_prompt(req.style, req.room_type, has_reference=req.reference_image is not None)
+        prompt = gemini_prompt(req.style, req.room_type, has_reference=req.reference_image is not None,
+                              has_fixtures=req.has_fixtures)
         contents: list = [prompt, req.image]
         if req.reference_image is not None:
             contents.append(req.reference_image)

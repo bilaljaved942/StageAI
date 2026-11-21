@@ -49,7 +49,7 @@ class ComfySDXLEngine(Engine):
         lines = up(Image.fromarray(req.lines), "lines")
         mask = up(Image.fromarray(req.paint_mask.astype(np.uint8) * 255), "mask", Image.NEAREST)
 
-        positive, negative = sdxl_prompts(req.style, req.room_type)
+        positive, negative = sdxl_prompts(req.style, req.room_type, req.has_fixtures)
         graph = build_workflow(
             room_image=room, depth_image=depth, lines_image=lines, mask_image=mask,
             positive=positive, negative=negative, seed=req.seed, settings=self.settings,

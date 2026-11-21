@@ -23,6 +23,7 @@ class GenerationRequest:
     lines: np.ndarray             # HxW uint8 white-on-black (Step 3b)
     seed: int = 42
     reference_image: Image.Image | None = None  # approved room, for listing consistency
+    has_fixtures: bool = True     # the photo already has kitchen/bath fixtures (cabinets, counters...)
 
 
 @dataclass

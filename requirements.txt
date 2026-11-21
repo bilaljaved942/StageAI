@@ -12,3 +12,11 @@ requests
 fastapi
 uvicorn[standard]
 python-multipart
+sqlalchemy>=2.0
+alembic
+psycopg[binary]
+pwdlib[argon2]
+pyjwt
+email-validator
+pydantic-settings
+httpx

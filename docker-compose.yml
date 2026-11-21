@@ -1,0 +1,20 @@
+# Local database for development:  docker compose up -d
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stageai
+      POSTGRES_PASSWORD: stageai
+      POSTGRES_DB: stageai
+    ports:
+      - "5433:5432"   # 5433 so it never clashes with a Postgres already installed on the machine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stageai"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pgdata:

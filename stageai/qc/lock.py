@@ -20,10 +20,14 @@ import numpy as np
 from PIL import Image
 
 from stageai.analysis import segmentation
-from stageai.config import BATHROOM_FIXTURES, KITCHEN_FIXTURES, STRUCTURE_CLASSES
+from stageai.config import STRUCTURE_CLASSES
 
 # Classes that are part of the room itself; everything else in the output is furniture/decor.
-ROOM_SURFACE = {"wall", "floor", "ceiling"} | STRUCTURE_CLASSES | KITCHEN_FIXTURES | BATHROOM_FIXTURES
+# Kitchen/bath fixtures and plants are NOT listed: the room's real ones are already in the
+# protect mask, so inside the paint area those labels mean the model ADDED them (a kitchen
+# island, a dresser labelled "cabinet", a potted plant, towels) and they must be kept.
+DECOR_LOOKALIKES = {"plant"}
+ROOM_SURFACE = {"wall", "floor", "ceiling"} | (STRUCTURE_CLASSES - DECOR_LOOKALIKES)
 REACH_ABOVE_PAINT_PX = 25  # let tall items (lamp heads, sofa backs) poke slightly above the paint area
 
 STRONG_CHANGE = 14.0   # colour difference that clearly means "new object"

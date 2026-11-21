@@ -28,19 +28,23 @@ MIN_EDGE_RECALL = 0.75
 MAX_DEPTH_DIFF = 0.08
 MIN_FURNITURE_SHARE = 0.08   # of the paint area
 
-# The one thing each room type must contain (any of these ADE20K classes).
+# What each room type must contain: passes if ANY of these groups is fully found.
+# (The segmenter often calls a desk with drawers a "cabinet", so cabinet + chair counts.)
 KEY_FURNITURE = {
-    "living room": {"sofa", "armchair", "seat"},
-    "bedroom": {"bed"},
-    "dining room": {"table", "chair"},
-    "home office": {"desk", "table", "swivel chair", "chair"},
-    "kitchen": set(),     # light touch: no required item
-    "bathroom": set(),
+    "living room": [{"sofa"}, {"armchair"}, {"seat"}],
+    "bedroom": [{"bed"}],
+    "dining room": [{"table"}, {"coffee table", "chair"}],   # chairs alone are not a dining room
+    "home office": [{"desk"}, {"table"}, {"cabinet", "chair"}, {"chest of drawers", "chair"},
+                    {"cabinet", "swivel chair"}],            # a chair on a rug is not an office
+    "kitchen": [],     # fitted kitchen: light touch, no required item
+    "kitchen (open)": [{"kitchen island"}, {"counter"}, {"stool"}],   # plain room called a kitchen
+    "bathroom": [],
 }
 FURNITURE_CLASSES = {
     "bed", "table", "chair", "sofa", "armchair", "seat", "desk", "wardrobe", "lamp", "cushion",
     "chest of drawers", "bookcase", "coffee table", "ottoman", "stool", "swivel chair", "pillow",
     "rug", "plant", "painting", "vase", "shelf", "buffet", "bench", "flower", "basket", "blanket",
+    "cabinet", "kitchen island", "counter", "towel", "pot", "flowerpot", "bookshelf",
 }
 
 
@@ -90,8 +94,8 @@ def run_checks(original: np.ndarray, raw: np.ndarray, final: np.ndarray, paint: 
         share = cnt / max(paint.sum(), 1)
         if name in FURNITURE_CLASSES and share >= 0.005:
             found[name] = round(float(share), 3)
-    need = KEY_FURNITURE.get(room_type, set())
-    key_ok = (not need) or bool(need & found.keys())
+    need = KEY_FURNITURE.get(room_type, [])
+    key_ok = (not need) or any(group <= found.keys() for group in need)
 
     reasons = []
     if ssim < MIN_SSIM:
@@ -103,7 +107,8 @@ def run_checks(original: np.ndarray, raw: np.ndarray, final: np.ndarray, paint: 
     if furniture_share < MIN_FURNITURE_SHARE:
         reasons.append(f"too little furniture ({furniture_share:.0%} of floor area)")
     if not key_ok:
-        reasons.append(f"no {' / '.join(sorted(need))} found for a {room_type}")
+        wanted = " / ".join(" + ".join(sorted(g)) for g in need)
+        reasons.append(f"no {wanted} found for a {room_type}")
 
     # one number to rank attempts: structure first, then staging
     score = (0.35 * ssim + 0.35 * edge_recall + 0.15 * max(0.0, 1 - depth_diff / MAX_DEPTH_DIFF)
