@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Next.js (web/ also has its own .gitignore)
+web/node_modules/
+web/.next/
+web/*.tsbuildinfo
+
+# ComfyUI install + model weights (~11 GB). Recreate with scripts/setup_comfy.sh
+comfyui/
+*.safetensors
+*.ckpt
+
+# Generated results and logs
+outputs/
+
+# Test photos without a clear licence: local testing only, never publish
+data/_test_unlicensed/
+test_images/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+*.log

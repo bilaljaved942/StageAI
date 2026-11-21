@@ -1,0 +1,7 @@
+name: Luxury
+description: >-
+  luxury high-end interior, designer furniture, velvet and leather upholstery,
+  marble and brushed brass accents, rich layered textures, elegant and refined
+palette: [cream, deep green, brass, marble white]
+negative_extra: cheap, plastic, cluttered, rustic
+lora: null

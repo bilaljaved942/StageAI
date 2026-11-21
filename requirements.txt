@@ -1,0 +1,14 @@
+torch>=2.5
+torchvision
+transformers>=4.45
+pillow
+numpy
+opencv-python-headless
+pyarrow
+pytest
+google-genai
+pyyaml
+requests
+fastapi
+uvicorn[standard]
+python-multipart
