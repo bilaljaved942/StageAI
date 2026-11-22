@@ -5,7 +5,10 @@ Walls, windows, doors and floors stay exactly as they were, because they are put
 
 Everything runs on **free, open models** on your own machine (Apple Silicon or an NVIDIA GPU). There are no paid APIs.
 
-<!-- Add a screenshot of the web app here, e.g. docs/screenshot.png (use a photo you have the rights to) -->
+## ▶️ Demo video
+
+**[Watch the 1.5-minute demo on Loom](https://www.loom.com/share/18cbb1892ba5430484c33fd38ffa6cb8)**: upload an empty room, choose a room type and style,
+get the furnished room, compare before/after and download.
 
 ## Features
 
