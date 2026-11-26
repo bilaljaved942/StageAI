@@ -1,0 +1,36 @@
+# Tested transitive versions (macOS arm64, Python 3.13.15, 2026-11-26).
+# Used by setup as constraints:  uv pip install -r requirements.txt -c constraints.txt
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+fast-simplification==0.1.11
+fastapi==0.115.12
+greenlet==3.5.6
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.28.1
+idna==3.20
+iniconfig==2.3.1
+numpy==2.2.5
+opencv-python-headless==4.11.0.86
+packaging==26.4
+pillow==11.2.1
+playwright==1.51.0
+pluggy==1.7.0
+pydantic==2.14.4
+pydantic-core==2.50.5
+pyee==12.1.1
+pytest==8.3.5
+python-dotenv==1.2.4
+python-multipart==0.0.20
+requests==2.32.5
+scipy==1.15.2
+starlette==0.46.2
+trimesh==4.6.8
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+urllib3==2.8.0
+uvicorn==0.34.2
+xatlas==0.0.11

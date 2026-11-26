@@ -1,7 +1,0 @@
-name: Modern
-description: >-
-  modern contemporary interior, clean lines, low-profile furniture, neutral palette of
-  warm grey, white and soft black accents, matte finishes, subtle textures
-palette: [warm grey, off-white, black, walnut]
-negative_extra: ornate, rustic, antique, cluttered
-lora: null          # e.g. {file: modern_interior.safetensors, weight: 0.7}

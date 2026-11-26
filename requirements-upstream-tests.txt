@@ -1,0 +1,5 @@
+# Optional CPU-only extras for running a subset of upstream WorldBuilder tests.
+# Install into the editor venv only for QA (setup -Dev does this). Never GPU stacks.
+opencv-python-headless==4.11.0.86
+fast-simplification==0.1.11
+xatlas==0.0.11

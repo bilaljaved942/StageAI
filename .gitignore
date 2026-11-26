@@ -1,34 +1,22 @@
-# Python
+# environments and tools
 .venv/
+tools/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
-*.egg-info/
-
-# Next.js (web/ also has its own .gitignore)
-web/node_modules/
-web/.next/
-web/*.tsbuildinfo
-
-# ComfyUI install + model weights (~11 GB). Recreate with scripts/setup_comfy.sh
-comfyui/
-*.safetensors
-*.ckpt
-
-# Generated results and logs
-outputs/
-
-# Test photos without a clear licence: local testing only, never publish
-data/_test_unlicensed/
-test_images/
-
-# Secrets
+# secrets / local config
 .env
-.env.*
-!.env.example
-
-# Editors / OS
+# private user projects and QA output
+data/
+test-results/
+tests/fixtures/worldbuilder-demo/
+# upstream checkout (setup clones the pinned commit)
+upstream/
+# OS / editors
 .DS_Store
-.idea/
+Thumbs.db
 .vscode/
-*.log
+.idea/
+
+# local test photos (unknown licenses, do not commit)
+sample_photos/

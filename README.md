@@ -1,209 +1,124 @@
-# StageAI: AI Virtual Staging for Real Estate Photos
+# StageAI: room photo to editable 3D room
 
-Upload a photo of an **empty room**, pick a style, and get the **same room furnished**.
-Walls, windows, doors and floors stay exactly as they were, because they are put back pixel for pixel after generation.
+StageAI is a local, desktop-first browser studio for this workflow:
 
-Everything runs on **free, open models** on your own machine (Apple Silicon or an NVIDIA GPU). There are no paid APIs.
+**room photo → editable 3D room layout → arrange furniture → save project → export GLB**
 
-## ▶️ Demo video
+It runs on `127.0.0.1` with no cloud service, no API key and no account. The editor works offline after setup.
 
-**[Watch the 1.5-minute demo on Loom](https://www.loom.com/share/18cbb1892ba5430484c33fd38ffa6cb8)**: upload an empty room, choose a room type and style,
-get the furnished room, compare before/after and download.
+| Workflow | What it does | Where it runs |
+| --- | --- | --- |
+| **Guided photo layout** | You mark 4 floor corners on a photo. StageAI projects the floor onto a texture and builds a real rectangular room (floor, 4 walls, optional ceiling) at your dimensions. No AI. | Windows, macOS, Linux |
+| **Import 3D scene** | Load a [WorldBuilder](https://github.com/AdamRolander/WorldBuilder) `scene_lite.glb` (or any self-contained GLB). Every mesh becomes an independent, editable object with its textures. | Windows, macOS, Linux |
+| **WorldBuilder AI** | Runs the real upstream pipeline (Qwen3-VL → SAM 3 → SAM 3D Objects → WorldBuilder room fitting/placement/export) in a separate environment, then imports the result. | **Linux x86-64 + NVIDIA GPU with ~24 GB VRAM only** |
 
-## Features
+Plus an **AI furniture designer**: describe any piece in a chat ("round oak dining table for 4", "white dresser with 6 drawers"), see it in 3D, ask for changes ("make it darker"), then add it to the room or save it to *My designs*. It runs on a free local model through [Ollama](https://ollama.com) (default `qwen3:8b`). The model picks the type, size, colours and options, and StageAI's code builds the geometry and checks the result (units, colours, counts, grounding, and keeping earlier wishes during changes). Pieces are built from simple shapes, so they look stylised rather than photo-real.
 
-- **Full-stack web app** (Next.js + FastAPI + PostgreSQL): sign up / log in, upload, pick room type / style / speed,
-  live progress, before/after slider, download
-- **Your rooms, saved**: every upload and every staged version is stored per user, with a "My rooms" history page
-- **Background AI worker**: GPU work runs in a separate process that takes jobs from the database, so jobs survive restarts
-- **Room understanding**: segmentation, depth, perspective lines and room-type suggestion
-- **Furniture generation**: SDXL inpainting guided by ControlNet (depth + lines), so furniture matches the room's perspective
-- **Structure lock**: only new furniture is kept, and the rest of the photo is restored from the original
-- **Automatic quality checks**: SSIM, edge recall, depth match and key-furniture detection. On failure it **retries with a new seed**.
-- **Two speeds**: *Fast* (SDXL-Lightning, ~1 min) and *Best quality* (SDXL 30 steps, ~4 min) on an M1 Pro
-- **Style packs** in YAML (Modern, Scandinavian, Luxury); add a new style without code changes
-- **CLI** for batch use and debugging, with a QC sheet for each attempt
+StageAI never presents the guided layout or an imported example as a new AI reconstruction. When full AI isn't possible on a machine, the app lists each unmet requirement and how to fix it.
 
-## How it works
+## Quick start
 
-```
- photo ──► 1. Analyse ──────────► 2. Generate ───────────► 3. Lock ───────────► 4. Check ──► result
-           SegFormer (what is      SDXL inpainting in       keep furniture only,   SSIM / edges / depth /
-           where), Depth Anything, ComfyUI + ControlNet     original pixels        key furniture found?
-           OpenCV lines, CLIP      (depth + lines)          everywhere else        fail → retry new seed
-           → paint / protect masks
+**Windows (PowerShell, in the project folder)**
+
+```powershell
+.\setup.ps1          # local Python + deps + pinned WorldBuilder source + Three.js
+.\launch.ps1         # opens http://127.0.0.1:5174 when ready; Ctrl+C stops
+.\launch.ps1 -NoBrowser -Port 5175
 ```
 
-| Step | Model / tool | Job |
-|---|---|---|
-| Segmentation | `nvidia/segformer-b5-finetuned-ade-640-640` | Label wall, floor, window, door, ceiling, fixtures |
-| Depth | `depth-anything/Depth-Anything-V2-Small-hf` | 3D shape of the room |
-| Lines | OpenCV LSD + Canny | Wall corners, window and door frames |
-| Room type | `openai/clip-vit-large-patch14` + fixture rules | Suggests the room type (the user confirms) |
-| Generation | `RealVisXL V5` (SDXL) + `xinsir ControlNet Union ProMax` | Draws furniture inside the paint mask only |
-| Fast mode | `ByteDance SDXL-Lightning` 8-step LoRA | ~4× faster generation |
-| Lock + QC | SegFormer again, SSIM, depth | Keeps only furniture, checks the result |
+You can also double-click `launch.cmd`. Add `-Dev` to setup for test tools and the demo fixture. Details are in [docs/WINDOWS.md](docs/WINDOWS.md).
 
-**Masks.** *Paint* = floor + the lower band of wall (sofa backs, headboards, wall art).
-*Protect* = windows, doors, ceiling, kitchen/bath fixtures, plus radiator-sized objects found from closed edge outlines.
+**macOS / Linux**
 
-**Structure lock.** The output is segmented again. Anything that is not room surface is treated as furniture, and
-everything else gets the original pixels back. Shadows are carried over as a brightness change only (relative to the
-model's own floor tone), so the real floor material is preserved.
-
-**Quality checks** (on the raw output, in the locked area): SSIM ≥ 0.80, edge recall ≥ 0.75, aligned depth
-difference ≤ 0.08, furniture share ≥ 8%, and the key item for the room type is present (sofa / bed / table / desk).
-It makes up to 3 attempts. If none pass, the best one is returned and flagged for review.
-
-## Tech stack
-
-| Layer | Tech |
-|---|---|
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4 |
-| API | FastAPI, Pydantic, httpOnly-cookie JWT sessions, Argon2 password hashing |
-| Database | PostgreSQL 17 (Docker), SQLAlchemy 2, Alembic migrations |
-| Worker | Python process that takes jobs from the database (`SELECT … FOR UPDATE SKIP LOCKED`) |
-| Vision | PyTorch (MPS / CUDA), Hugging Face Transformers, OpenCV |
-| Generation | ComfyUI (API mode), SDXL, ControlNet, LoRA |
-| Tests | pytest (vision logic + API: auth, privacy between users, worker), Playwright end-to-end |
-
-## Project structure
-
+```bash
+./setup.sh           # or ./setup.sh --dev
+./launch.sh          # ./launch.sh --no-browser --port 5175
 ```
+
+**AI designer (optional):** install Ollama, then run `ollama pull qwen3:8b`. Everything else works without it, and the designer tells you what's missing.
+
+Setup needs Git. It uses `uv` (installed into `tools/uv` if missing) and a workspace-local Python 3.13 in `.venv`. It does not change PATH or the execution policy.
+
+## Using the editor
+
+The right panel shows **Your progress** (create → add furniture → arrange → save → download), and a hint at the top of the 3D view always says what to do next.
+
+1. **Start a room.** Click *New room*, then choose *From a photo*, *Empty room* or *Open a 3D scene*.
+2. **Photo rooms:** crop or rotate the photo. On step 2, drag the numbered dots to the floor corners: 1 back-left, 2 back-right, 3 front-right, 4 front-left. Enter the room size and tick *I measured these* if you measured it.
+3. **Add furniture:** use *Design with AI*, or pick from the 14-item library (sofa, lounge chair, coffee table, double bed, desk, wardrobe, sideboard, bookshelf, floor lamp, rug, plant, vase, door marker, window marker).
+4. **Edit:** click an object. Drag the coloured arrows, or use the bar at the bottom (Move, Rotate, Resize, 90°, Copy, Delete). Name, colour, size and rotation are on the right, with the exact position under *Exact position*.
+5. **View:** 3D orbit, Top plan, Walk (W S forward/back, A D sideways, drag or ← → / Q E to turn, Esc to exit), wireframe, floor/wall/ceiling switches, automatic wall cut-away.
+   Floor/wall/ceiling switches, snapping and wireframe are in the *View* menu.
+6. **Save** (Ctrl+S). **My rooms** lists your rooms, and *Back up* downloads a portable `.stageai` file.
+7. **Download 3D** gives a GLB for Blender, Unity, Unreal or the web. The server checks the file before it downloads.
+
+**Shortcuts:** + / − zoom (or the zoom buttons on the right of the 3D view), G / R / S, Delete, Ctrl+D duplicate, Ctrl+Z undo, Ctrl+Y or Ctrl+Shift+Z redo, Ctrl+S save, Home reset camera, Esc deselect or exit walk.
+
+**Blender:** File → Import → glTF 2.0 (.glb/.gltf) → choose the export. Objects keep their names, metre scale and embedded textures.
+
+## Honest limits
+
+- Guided layout is a **user-guided rectangular approximation**. It has no detection, segmentation or depth estimation. Photographed furniture stays flat in the floor texture, and hidden surfaces and exact sizes cannot be recovered.
+- Dimensions are *estimated* unless you mark them *measured*.
+- Door and window markers are placed objects. **They do not cut holes in walls.**
+- Imported GLBs are flattened into independent meshes. Animation, original parenting, Draco and KTX2 are not supported. Multi-primitive meshes can become several objects.
+- Not included: non-rectangular rooms, wall handles or snapping, furniture collision, collision in imported rooms, automatic replacement of failed AI objects, texture editing, OBJ/FBX export.
+- **Full WorldBuilder inference has not been run successfully in this build.** The development machine was an Apple M1 Pro, which upstream cannot support. See [docs/GPU.md](docs/GPU.md) and [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+
+## Project layout
+
+```text
 stageai/
-├── stageai/
-│   ├── analysis/      # Steps 1-5: load, segmentation, depth, lines, room type, masks
-│   ├── generation/    # engines: ComfyUI SDXL (+ fast preview), optional Gemini; prompts, pricing
-│   ├── qc/            # structure lock + quality checks
-│   ├── styles/        # style packs (YAML)
-│   ├── api/           # FastAPI: main.py, auth + rooms routes, models (SQLAlchemy), storage, security
-│   ├── worker.py      # GPU worker: analysis + staging jobs from the database
-│   ├── stager.py      # generate → lock → check → retry loop
-│   └── config.py      # model names, class groups, settings
-├── web/               # Next.js frontend (home, login, sign up, new room, my rooms, room page)
-├── migrations/        # Alembic database migrations
-├── docker-compose.yml # PostgreSQL for local development
-├── scripts/           # setup_comfy.sh, start_web.sh, start_comfy.sh, analyze.py, stage.py
-├── tests/
-└── requirements.txt
+  models.py      Pydantic schemas (scene v1, requests, jobs)
+  storage.py     data/<32-hex-id>/ projects, atomic saves, .stageai bundles
+  imaging.py     upload checks, EXIF→rotate→crop, floor homography
+  glb.py         GLB validation, import normalization, export verification
+  pipeline.py    capabilities/preflight, guided job, WorldBuilder subprocess, job queue
+  designer.py    AI furniture designer (Ollama), spec checks, My designs library
+  server.py      FastAPI routes + local-only origin guard + static editor
+  static/        buildless editor: index.html, style.css, app.js, viewer.js,
+                 furniture.js, designs.js, designer-ui.js, upload.js, api.js,
+                 vendor/ (Three.js r160)
+scripts/         serve.py, wb_worker.py, fetch_assets.py, fetch_test_scene.py,
+                 browser_smoke.py, gizmo_smoke.py
+tests/           test_api.py, test_designer.py (+ fixtures/, downloaded by fetch_test_scene.py)
+docs/            WINDOWS, GPU, INSPECTION, PROJECT_FORMAT, TEST_RESULTS, TROUBLESHOOTING
+upstream/WorldBuilder/   pinned upstream checkout (created by setup, git-ignored)
+data/            your projects (git-ignored)
 ```
-
-## Getting started
-
-**Requirements**
-- macOS on Apple Silicon (16 GB+ RAM, 32 GB recommended) or Linux with an NVIDIA GPU (12 GB+ VRAM)
-- Python 3.11 and [uv](https://docs.astral.sh/uv/)
-- Node.js 20+
-- Docker (for PostgreSQL)
-- About 15 GB of free disk space for models
-
-```bash
-# 1. Python environment
-uv venv --python 3.11 .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-
-# 2. ComfyUI + model weights (~9 GB download, one time)
-./scripts/setup_comfy.sh
-
-# 3. Frontend dependencies
-cd web && npm install && cd ..
-
-# 4. Start everything: PostgreSQL (:5433) + migrations, ComfyUI (:8188), API (:8000), AI worker, website (:3000)
-./scripts/start_web.sh
-```
-
-Open **http://localhost:3000**, create an account and upload a photo. The vision models (SegFormer, Depth Anything,
-CLIP) download from Hugging Face on the first upload.
-
-Run the parts by hand instead:
-```bash
-docker compose up -d                                   # PostgreSQL
-.venv/bin/alembic upgrade head                         # create / update tables
-./scripts/start_comfy.sh                               # image generator
-.venv/bin/uvicorn stageai.api.main:app --port 8000     # API (no PyTorch, light)
-.venv/bin/python -m stageai.worker                     # AI worker (GPU)
-cd web && npm run dev                                  # website
-```
-
-```
-Browser ──► Next.js (:3000) ──/api/*──► FastAPI (:8000) ──► PostgreSQL (users, rooms, jobs)
-                                             │                    ▲
-                                             ▼                    │ takes queued work
-                                       file storage ◄──── AI worker ──► ComfyUI (SDXL)
-```
-
-Optional settings are in [`.env.example`](.env.example). Defaults work for a local run.
-
-## Command line
-
-```bash
-# room analysis only → outputs/analysis/<photo>/ (panel.jpg, masks, depth, lines, analysis.json)
-.venv/bin/python scripts/analyze.py path/to/room.jpg
-
-# full staging (ComfyUI must be running: ./scripts/start_comfy.sh)
-.venv/bin/python scripts/stage.py room.jpg --style modern --engine preview --room "living room"   # ~1 min
-.venv/bin/python scripts/stage.py room.jpg --style luxury --engine sdxl --room bedroom            # ~4 min
-```
-
-`stage.py` writes `outputs/staged/<photo>/<engine>_<style>/`:
-- `final.png` and `before_after.jpg`
-- `qc_sheet.jpg`: for each attempt, the raw output, what was kept, and the result
-- `summary.json`: scores, seeds, time and cost
-- `comfy_workflow_api.json`: the exact ComfyUI graph used
 
 ## API
 
-All routes except `/api/health`, `/api/options` and the auth routes need a logged-in session (httpOnly cookie).
-Every query is filtered by the user, so users only see their own rooms, jobs and files.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Liveness and version |
+| GET | `/api/capabilities` | Hardware and AI prerequisites |
+| GET / POST | `/api/projects` | List projects / create a blank one |
+| POST | `/api/projects/upload` | Upload a photo (multipart). The original is kept byte-for-byte |
+| POST | `/api/projects/{id}/reconstruct` | Queue a guided or WorldBuilder job |
+| GET | `/api/projects/{id}/job` | Durable job progress and errors |
+| GET / PUT / DELETE | `/api/projects/{id}` | Load / save / delete a project |
+| GET | `/api/projects/{id}/assets/{file}` | A validated project-local asset |
+| POST | `/api/import/glb?scale=1&name=` | Import a GLB (raw body) |
+| POST | `/api/projects/{id}/export` | Validate a browser-made GLB and return it |
+| GET | `/api/projects/{id}/bundle` | Download a portable `.stageai` |
+| POST | `/api/import/project` | Open a `.stageai` (raw body) |
+| GET | `/api/designer/status` | Is the local AI model ready? |
+| POST | `/api/designer/chat` | One designer chat turn → parametric furniture spec |
+| GET / POST / DELETE | `/api/library[/{id}]` | My designs |
 
-| Method | Path | What it does |
-|---|---|---|
-| `POST` | `/api/auth/signup` | `{email, password, name}`: create account + log in |
-| `POST` | `/api/auth/login` / `/api/auth/logout` | Start / end the session |
-| `GET` | `/api/auth/me` | The logged-in user |
-| `GET` | `/api/health` | API, worker and ComfyUI status |
-| `GET` | `/api/options` | Styles, room types, speeds |
-| `POST` | `/api/rooms` | Upload a photo (multipart `file`). The worker analyses it (`queued → analyzing → ready`). |
-| `GET` | `/api/rooms` | My rooms (history) |
-| `GET` / `DELETE` | `/api/rooms/{id}` | A room with all its staged versions / delete it and its files |
-| `POST` | `/api/rooms/{id}/stage` | `{room_type, style, engine}` → a queued job |
-| `GET` | `/api/jobs/{id}` | Status (`queued` / `running` / `done` / `failed`), attempts, result |
-| `GET` | `/api/files/{key}` | A stored image (owner only); `?download=1` to download |
-
-## Engines
-
-| Engine | Speed (M1 Pro) | Cost | Notes |
-|---|---|---|---|
-| `preview` (Fast) | ~1 min | free (local) | SDXL + Lightning 8-step LoRA |
-| `sdxl` (Best quality) | ~3.5–4 min | free (local) | SDXL, 30 steps |
-| `gemini` (CLI only) | ~10 s | ~$0.04/image | Optional; needs `GEMINI_API_KEY` |
-
-On a cloud GPU (e.g. an RTX 4090) SDXL runs about 5–10× faster than on a Mac.
+Interactive API docs are at `/api/docs`. Cross-origin browser requests that change data are rejected.
 
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest                     # API + pipeline (Windows: .venv\Scripts\python -m pytest)
+.venv/bin/python scripts/browser_smoke.py --url http://127.0.0.1:5174/
+.venv/bin/python scripts/gizmo_smoke.py   --url http://127.0.0.1:5174/
 ```
 
-## Known limits
+The browser tests use your installed Chrome or Edge. For a clean QA run, start the server with `STAGEAI_DATA_DIR` pointing at a temporary folder. Results from the latest run are in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-- An empty bedroom and an empty living room look alike, so the room type is only a suggestion and the user confirms it.
-- Very thin furniture parts (lamp poles) can be partly lost by the lock's clean-up.
-- Close-up photos with little visible floor are rejected and the user is asked for a wider shot.
-- One worker handles one job at a time (one GPU); more workers can run against the same database.
+## Licenses
 
-## Roadmap
-
-- [x] User accounts (sign up / log in)
-- [x] Database: save each user's uploads and staged results, plus a history page
-- [ ] Sign in with Google, password reset
-- [ ] Object storage for images (S3 compatible)
-- [ ] Deploy with a cloud GPU worker
-- [ ] Bulk mode (stage a whole listing), upscaling, cost dashboard
-
-## Model licences
-
-RealVisXL V5 and SDXL-Lightning: CreativeML OpenRAIL++-M. ControlNet Union (xinsir): Apache-2.0.
-SegFormer: NVIDIA research licence (non-commercial). Depth Anything V2 Small: Apache-2.0. CLIP: MIT.
-Check each licence before commercial use.
+StageAI is MIT licensed ([LICENSE](LICENSE)). WorldBuilder (MIT), its Blender extension (GPL-3.0) and Three.js (MIT) keep their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Model weights are not redistributed.

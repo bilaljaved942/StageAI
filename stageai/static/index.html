@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StageAI Room Studio</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body class="no-room">
+<header class="toolbar">
+  <div class="brand" aria-label="StageAI">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13 16 5l12 8v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 27v-8h12v8" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+    <span>Stage<b>AI</b></span>
+  </div>
+  <div class="project-title">
+    <input id="projectName" class="name-input" value="No room open" aria-label="Room name (click to rename)" title="Click to rename" maxlength="120" disabled>
+    <span id="saveState" class="chip muted">Not saved</span>
+  </div>
+  <div class="toolbar-actions">
+    <button id="newRoomBtn" class="btn ghost" title="Start a new room"><svg class="i"><use href="#i-plus"/></svg>New room</button>
+    <button id="projectsBtn" class="btn ghost" title="Open a saved room"><svg class="i"><use href="#i-folder"/></svg>My rooms</button>
+    <button id="saveBtn" class="btn" disabled title="Save (Ctrl+S)"><svg class="i"><use href="#i-save"/></svg>Save</button>
+    <button id="exportBtn" class="btn primary" disabled title="Download a .glb 3D file for Blender, Unity, Unreal or the web"><svg class="i"><use href="#i-download"/></svg>Download 3D</button>
+    <button id="helpBtn" class="btn icon ghost" aria-label="Help" title="Help">?</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="panel left" aria-label="Furniture">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabLib" aria-selected="true" data-tab="library">Add furniture</button>
+      <button role="tab" id="tabScene" aria-selected="false" data-tab="scene">In room <span id="sceneCount" class="count">0</span></button>
+    </div>
+    <section id="libraryPane" class="pane">
+      <button id="designBtn" class="ai-card" title="Describe any piece and the AI designs it">
+        <span class="spark" aria-hidden="true">✦</span>
+        <span><b>Design with AI</b><small>Describe a piece, e.g. “round oak table for 4”</small></span>
+      </button>
+      <input id="libSearch" type="search" class="search" placeholder="Search furniture…" aria-label="Search furniture">
+      <div id="libCats" class="cats" role="group" aria-label="Categories"></div>
+      <div id="libGrid" class="lib-grid"></div>
+    </section>
+    <section id="scenePane" class="pane" hidden>
+      <div id="sceneTree" class="tree" role="tree" aria-label="Objects in the room"></div>
+    </section>
+  </aside>
+
+  <main class="viewport" id="viewport">
+    <div class="vp-top">
+      <div class="seg" role="group" aria-label="View mode">
+        <button data-view="perspective" aria-pressed="true" title="Look around the room">3D</button>
+        <button data-view="top" aria-pressed="false" title="Floor plan from above">Top</button>
+        <button data-view="walk" aria-pressed="false" title="Walk inside the room">Walk</button>
+      </div>
+      <div class="menu-wrap">
+        <button id="viewMenuBtn" class="btn small ghost-dark" aria-expanded="false" aria-controls="viewMenu">View ▾</button>
+        <div id="viewMenu" class="menu" hidden>
+          <label class="switch"><input type="checkbox" id="vFloor" checked><span></span>Floor</label>
+          <label class="switch"><input type="checkbox" id="vWalls" checked><span></span>Walls</label>
+          <label class="switch"><input type="checkbox" id="vCeiling" checked><span></span>Ceiling</label>
+          <label class="switch"><input type="checkbox" id="vCut" checked><span></span>Hide walls facing me</label>
+          <hr>
+          <label class="switch"><input type="checkbox" id="pSnap" checked><span></span>Snap to 10 cm / 15°</label>
+          <label class="switch"><input type="checkbox" id="pClamp" checked><span></span>Keep furniture inside room</label>
+          <hr>
+          <button id="wireBtn" class="menu-item" aria-pressed="false">Wireframe view</button>
+          <button id="resetCamBtn" class="menu-item">Reset camera</button>
+        </div>
+      </div>
+      <div id="guide" class="guide" hidden></div>
+    </div>
+
+    <div class="zoom-ctl" role="group" aria-label="Zoom">
+      <button id="zoomInBtn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+      <button id="zoomOutBtn" title="Zoom out (−)" aria-label="Zoom out">−</button>
+      <button id="zoomFitBtn" title="Show the whole room (Home)" aria-label="Show the whole room"><svg class="i"><use href="#i-fit"/></svg></button>
+    </div>
+
+    <div id="emptyState" class="empty">
+      <h1>Design a room in 3D</h1>
+      <p>Choose how to start.</p>
+      <div class="start-cards" data-starts></div>
+      <button class="link" data-start="projects">or open a room you saved before</button>
+    </div>
+
+    <div id="walkHint" class="walk-hint" hidden>Walking · <b>W S</b> forward/back · <b>A D</b> sideways · <b>drag</b> or <b>← →</b> to turn · <b>Esc</b> to stop</div>
+    <div id="loading" class="loading" hidden><div class="spinner"></div><span id="loadingText">Loading…</span></div>
+
+    <div class="vp-bottom">
+      <div class="seg" id="historyBar">
+        <button id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><svg class="i"><use href="#i-undo"/></svg></button>
+        <button id="redoBtn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled><svg class="i"><use href="#i-redo"/></svg></button>
+      </div>
+      <div class="seg selbar" id="selBar" hidden>
+        <span class="sel-name" id="selName"></span>
+        <button data-gizmo="translate" aria-pressed="true" title="Move (G)"><svg class="i"><use href="#i-move"/></svg>Move</button>
+        <button data-gizmo="rotate" aria-pressed="false" title="Rotate (R)"><svg class="i"><use href="#i-rotate"/></svg>Rotate</button>
+        <button data-gizmo="scale" aria-pressed="false" title="Resize (S)"><svg class="i"><use href="#i-scale"/></svg>Resize</button>
+        <button id="turnBtn" title="Turn 90°"><svg class="i"><use href="#i-rotate"/></svg>90°</button>
+        <button id="dupBtn" title="Duplicate (Ctrl+D)" disabled><svg class="i"><use href="#i-copy"/></svg>Copy</button>
+        <button id="delBtn" title="Delete (Del)" disabled class="danger"><svg class="i"><use href="#i-trash"/></svg>Delete</button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel right" aria-label="Details">
+    <section class="card" id="propsCard" hidden>
+      <div class="card-head"><h3>Selected</h3><button id="deselectBtn" class="link small">Done</button></div>
+      <label class="field">Name<input id="pName" maxlength="120"></label>
+      <div class="row-color">
+        <label class="field grow">Colour<input id="pColor" type="color"></label>
+        <span id="pKind" class="chip"></span>
+      </div>
+      <div class="sub">Size in metres</div>
+      <div class="grid3">
+        <label>Width<input id="pW" type="number" step="0.05" min="0.02"></label>
+        <label>Height<input id="pH" type="number" step="0.05" min="0.005"></label>
+        <label>Depth<input id="pD" type="number" step="0.05" min="0.02"></label>
+      </div>
+      <label class="field">Turn (°)
+        <span class="rot-row"><input id="pRot" type="range" min="-180" max="180" step="1"><input id="pRotN" type="number" step="1" min="-180" max="180" aria-label="Rotation degrees"></span>
+      </label>
+      <details id="posDetails" class="more">
+        <summary>Exact position</summary>
+        <div class="grid3">
+          <label>X<input id="pX" type="number" step="0.05"></label>
+          <label>Height off floor<input id="pY" type="number" step="0.05" min="0"></label>
+          <label>Z<input id="pZ" type="number" step="0.05"></label>
+        </div>
+        <p id="pEvidence" class="hint small"></p>
+      </details>
+      <p id="pWarn" class="warn small" hidden></p>
+    </section>
+
+    <section class="card" id="roomCard">
+      <h3>Room size</h3>
+      <div class="grid3">
+        <label>Width<input id="rW" type="number" step="0.1" min="1" max="50"></label>
+        <label>Depth<input id="rD" type="number" step="0.1" min="1" max="50"></label>
+        <label>Height<input id="rH" type="number" step="0.05" min="1.8" max="10"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="rMeasured"> I measured these (metres)</label>
+      <button id="reprocessBtn" class="btn wide small" hidden>Change floor corners / photo…</button>
+    </section>
+
+    <section class="card" id="stepsCard">
+      <h3>Your progress</h3>
+      <ol id="steps" class="steps-list"></ol>
+    </section>
+
+    <details class="card more" id="aboutCard">
+      <summary>About this room</summary>
+      <label class="field">Room type
+        <select id="rType"><option value="living">Living room</option><option value="bedroom">Bedroom</option><option value="office">Office</option><option value="other">Other</option></select>
+      </label>
+      <ul id="notes" class="notes"><li class="hint">Open a room to see how it was made.</li></ul>
+    </details>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span id="statusText">Ready</span>
+  <span id="objCount">0 objects</span>
+  <span class="muted">Sizes in metres · saved on this computer</span>
+</footer>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<!-- New room from photo -->
+<dialog id="photoDialog" class="modal wide-modal" aria-labelledby="photoTitle">
+  <div class="modal-head"><h2 id="photoTitle">New room from a photo</h2><button class="icon-btn" id="cancelPhotoBtnX" aria-label="Close" onclick="this.closest('dialog').querySelector('#cancelPhotoBtn').click()">×</button></div>
+  <div class="photo-layout">
+    <section class="photo-stage">
+      <div class="stage-tabs" role="tablist">
+        <button role="tab" data-step="crop" aria-selected="true">1 · Crop &amp; rotate</button>
+        <button role="tab" data-step="corners" aria-selected="false">2 · Floor corners</button>
+      </div>
+      <div id="dropZone" class="drop-zone">
+        <svg class="i huge"><use href="#i-camera"/></svg>
+        <b>Drop a room photo here</b>
+        <span>or</span>
+        <label class="btn primary">Choose photo<input id="photoInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden></label>
+        <small>JPG, PNG or WebP · up to 25 MB · a wide shot that shows the floor works best</small>
+      </div>
+      <div id="stageWrap" class="stage-wrap" hidden><div class="stage-inner"><canvas id="stageCanvas"></canvas><svg id="stageSvg"></svg></div></div>
+      <div id="stageTools" class="stage-tools" hidden>
+        <p id="stageHint" class="hint"></p>
+        <span id="cropTools"><button class="btn small" id="rotateBtn">↻ Rotate 90°</button><button class="btn small" id="resetCropBtn">Reset crop</button></span>
+        <span id="cornerTools" hidden><button class="btn small" id="resetCornersBtn">Reset corners</button></span>
+        <button class="btn small ghost" id="changePhotoBtn">Change photo</button>
+      </div>
+    </section>
+    <aside class="photo-settings">
+      <label class="field">Room name<input id="photoName" maxlength="120" placeholder="e.g. Living room"></label>
+      <label class="field">Room type
+        <select id="roomType"><option value="living">Living room</option><option value="bedroom">Bedroom</option><option value="office">Office</option><option value="other">Other</option></select>
+      </label>
+      <div class="sub">Room size (metres)</div>
+      <div class="grid3">
+        <label>Width<input id="roomW" type="number" step="0.1" min="1" max="50" value="5"></label>
+        <label>Depth<input id="roomD" type="number" step="0.1" min="1" max="50" value="4"></label>
+        <label>Height<input id="roomH" type="number" step="0.05" min="1.8" max="10" value="2.7"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="roomMeasured"> I measured these</label>
+      <label class="check" id="ceilingRow"><input type="checkbox" id="roomCeiling" checked> Add a ceiling</label>
+      <div class="sub">How to build it</div>
+      <label class="mode-card"><input type="radio" name="pmode" value="guided" checked>
+        <span><b>Guided layout</b> <em class="tag ok">works here</em><br>You mark the floor, we build the room. Fast, no AI.</span></label>
+      <label class="mode-card"><input type="radio" name="pmode" value="worldbuilder">
+        <span><b>WorldBuilder AI</b> <em class="tag">full AI</em><br>Rebuilds every object in 3D. Needs Linux + NVIDIA GPU (24 GB).
+        <ul id="aiIssues" class="issues"></ul></span></label>
+      <label class="field" id="aiQualityRow" hidden>AI quality
+        <select id="aiQuality"><option value="medium">Medium (faster)</option><option value="high">High</option></select></label>
+      <p id="guidedNote" class="note">Furniture in the photo stays flat. Add 3D pieces afterwards.</p>
+      <div id="progressBox" class="progress" hidden>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="progressBar"></div></div>
+        <span id="progressText"></span>
+      </div>
+      <div id="photoError" class="error-box" hidden role="alert"><b id="photoErrorMsg"></b><span id="photoErrorFix"></span></div>
+      <div class="modal-actions">
+        <span id="validationMsg" class="validation"></span>
+        <button class="btn" id="cancelPhotoBtn">Cancel</button>
+        <button class="btn primary" id="processBtn" disabled>Build 3D room</button>
+      </div>
+    </aside>
+  </div>
+</dialog>
+
+<!-- New room chooser -->
+<dialog id="newRoomDialog" class="modal" aria-labelledby="newRoomTitle">
+  <div class="modal-head"><h2 id="newRoomTitle">Start a new room</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+  <div class="modal-body">
+    <div class="start-cards stacked" data-starts></div>
+    <label class="link small">Open a .stageai room file<input class="bundle-input" type="file" accept=".stageai,.zip" hidden></label>
+  </div>
+</dialog>
+
+<!-- AI furniture designer -->
+<dialog id="designerDialog" class="modal wide-modal" aria-labelledby="designerTitle">
+  <div class="modal-head"><h2 id="designerTitle"><span class="spark">✦</span> Design furniture with AI</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+  <div class="designer-layout">
+    <section class="chat">
+      <div id="aiStatus" class="ai-status" hidden></div>
+      <div id="chatLog" class="chat-log" aria-live="polite"></div>
+      <div id="chatExamples" class="examples"></div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" placeholder="Describe a piece… e.g. walnut sideboard with 3 doors" maxlength="500" autocomplete="off" aria-label="Describe the furniture">
+        <button class="btn primary" id="chatSend" type="submit">Design</button>
+      </form>
+      <p class="hint small">Runs on this computer with a local AI model. Each answer takes about 5–30 seconds.</p>
+    </section>
+    <section class="preview">
+      <div id="previewWrap" class="preview-wrap"><div id="previewEmpty" class="preview-empty">Your design will appear here.<br><small>Drag to turn it around.</small></div></div>
+      <div id="previewInfo" class="preview-info" hidden>
+        <b id="pvName"></b><span id="pvSize"></span>
+        <ul id="pvNotes" class="pv-notes"></ul>
+      </div>
+      <div class="preview-actions">
+        <button id="pvSave" class="btn" disabled>Save to My designs</button>
+        <button id="pvAdd" class="btn primary" disabled>Add to room</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<!-- Projects -->
+<dialog id="projectsDialog" class="modal" aria-labelledby="projectsTitle">
+  <div class="modal-head"><h2 id="projectsTitle">My rooms</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+  <div class="modal-body">
+    <div class="row-actions">
+      <button class="btn" id="projBlank">New blank room</button>
+      <label class="btn">Open a .stageai file<input id="bundleInput" type="file" accept=".stageai,.zip" hidden></label>
+    </div>
+    <div id="projectList" class="project-list"></div>
+  </div>
+</dialog>
+
+<!-- Import GLB -->
+<dialog id="glbDialog" class="modal" aria-labelledby="glbTitle">
+  <div class="modal-head"><h2 id="glbTitle">Import a 3D scene (GLB)</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+  <div class="modal-body">
+    <p>Use a <b>self-contained .glb</b> (glTF 2.0, textures embedded). WorldBuilder's <code>scene_lite.glb</code> works best: every object becomes its own editable mesh.</p>
+    <label class="file-pick"><input id="glbInput" type="file" accept=".glb,model/gltf-binary"><span id="glbFileName">Choose a .glb file…</span></label>
+    <label class="field">Room name<input id="glbName" maxlength="120" placeholder="Imported scene"></label>
+    <label class="field">Metres per source unit
+      <input id="glbScale" type="number" value="1" min="0.0001" max="10000" step="any"></label>
+    <p class="hint small">For WorldBuilder, use <code>estimated_metric_scale</code> from <code>3d_models/layout.json</code> (e.g. 2.88). Files already in metres use 1.</p>
+    <p class="hint small">Limits: 150 MB, 1,500 meshes, 5 million triangles. Draco/KTX2 compression and animations are not supported.</p>
+    <div id="glbError" class="error-box" hidden role="alert"><b></b></div>
+    <div class="modal-actions"><span></span><button class="btn" data-close>Cancel</button><button class="btn primary" id="glbImportBtn" disabled>Import</button></div>
+  </div>
+</dialog>
+
+<!-- Hardware -->
+<dialog id="hwDialog" class="modal" aria-labelledby="hwTitle">
+  <div class="modal-head"><h2 id="hwTitle">This computer</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+  <div class="modal-body" id="hwBody"></div>
+</dialog>
+
+<!-- Help -->
+<dialog id="helpDialog" class="modal" aria-labelledby="helpTitle">
+  <div class="modal-head"><h2 id="helpTitle">How StageAI works</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
+  <div class="modal-body help">
+    <ol class="steps">
+      <li><b>Start a room</b> with <i>New room</i>: from a photo (drag 4 dots onto the floor corners), an empty room, or a 3D scene file.</li>
+      <li><b>Add furniture</b> from the list on the left, or click <i>Design with AI</i> and describe any piece.</li>
+      <li><b>Arrange it.</b> Click a piece, then drag the coloured arrows. The bar at the bottom can rotate, copy or delete it.</li>
+      <li><b>Save</b> to keep the room here, and <b>Download 3D</b> for Blender, Unity, Unreal or the web.</li>
+    </ol>
+    <h3>Moving around</h3>
+    <p>Drag to turn the view · right-drag (or two-finger drag) to slide · scroll or the + / − buttons to zoom · <i>Walk</i> to look from inside.</p>
+    <h3>Shortcuts</h3>
+    <div class="keys">
+      <span><kbd>G</kbd> Move</span><span><kbd>R</kbd> Rotate</span><span><kbd>S</kbd> Resize</span>
+      <span><kbd>Del</kbd> Delete</span><span><kbd>Ctrl</kbd>+<kbd>D</kbd> Duplicate</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo</span>
+      <span><kbd>Ctrl</kbd>+<kbd>Y</kbd> Redo</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd> Save</span><span><kbd>+</kbd> / <kbd>−</kbd> Zoom</span><span><kbd>Home</kbd> Reset view</span>
+      <span><kbd>Esc</kbd> Exit walk / deselect</span>
+    </div>
+    <h3>Open the export in Blender</h3>
+    <p>File → Import → glTF 2.0 (.glb/.gltf) → choose the exported file. Objects keep their names, sizes (metres) and textures.</p>
+    <h3>Good to know</h3>
+    <ul>
+      <li>Guided layout is a rectangular approximation. It does not detect or segment anything, and furniture in the photo stays flat in the floor texture.</li>
+      <li>Door and window markers are placed objects. They do not cut holes in walls.</li>
+      <li>Full WorldBuilder AI needs Linux and an NVIDIA GPU with about 24 GB VRAM. On other computers, run WorldBuilder elsewhere and use Import 3D scene.</li>
+      <li>AI-designed furniture is built from simple shapes by a local AI model (Ollama). It is stylised, not photo-real.</li>
+      <li>Not included: non-rectangular rooms, wall snapping, furniture collision, OBJ/FBX export.</li>
+    </ul>
+    <div class="row-actions"><button class="btn small" id="hardwareBtn">This computer &amp; full AI reconstruction…</button></div>
+  </div>
+</dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z M4 7.5l8 4.5 8-4.5 M12 12v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5Z M8 4v5h7V4 M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24"><path d="M4 20 20 4M14 4h6v6M10 20H4v-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5m5-5H9a5 5 0 0 0 0 10h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -3)"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.6M6.6 6.6C3.8 8.3 2 12 2 12s3.5 6 10 6a9.6 9.6 0 0 0 4.4-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
