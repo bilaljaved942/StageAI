@@ -110,7 +110,7 @@ export class PhotoDialog {
     $('roomMeasured').checked = room.source === 'user-measured';
     $('roomCeiling').checked = opts.settings?.ceiling !== false;
     $('aiQuality').value = opts.settings?.quality || 'medium';
-    this.dlg.querySelector('input[name="pmode"][value="guided"]').checked = true;
+    this.dlg.querySelector(`input[name="pmode"][value="${this.p3dOk() ? 'photo3d' : 'guided'}"]`).checked = true;
     $('photoTitle').textContent = opts.projectId ? 'Process the original photo again' : 'New room from a photo';
     this.updateMode();
     this.showStage(false);
@@ -127,6 +127,7 @@ export class PhotoDialog {
           this.crop = s.crop || [0, 0, 1, 1];
           if (s.corners) this.corners = s.corners.map(([x, y]) => this.cropToImage(x, y));
           if (s.mode === 'worldbuilder' && this.capOk()) this.dlg.querySelector('input[value="worldbuilder"]').checked = true;
+          if (s.mode === 'guided') this.dlg.querySelector('input[value="guided"]').checked = true;
         }
         this.updateMode();
         this.setStep(s?.corners ? 'corners' : 'crop');
@@ -139,6 +140,8 @@ export class PhotoDialog {
   close() { if (!this.busy) this.dlg.close(); }
 
   capOk() { return !!this.getCapabilities()?.ai_available; }
+
+  p3dOk() { return !!this.getCapabilities()?.photo3d_available; }
 
   updateMode() {
     const cap = this.getCapabilities();
@@ -156,12 +159,23 @@ export class PhotoDialog {
       issues.append(li);
       if (aiRadio.checked) this.dlg.querySelector('input[value="guided"]').checked = true;
     }
+    const p3dRadio = this.dlg.querySelector('input[value="photo3d"]');
+    const p3d = this.p3dOk();
+    p3dRadio.disabled = !p3d;
+    $('p3dIssues').innerHTML = p3d ? '' : `<li>${cap ? 'Install the AI room models (requirements-photo3d.txt).' : 'Checking this computer…'}</li>`;
+    if (!p3d && p3dRadio.checked) this.dlg.querySelector('input[value="guided"]').checked = true;
     const ai = aiRadio.checked;
+    const auto = p3dRadio.checked;
     $('aiQualityRow').hidden = !ai;
-    $('guidedNote').hidden = ai;
+    $('guidedNote').hidden = ai || auto;
     $('ceilingRow').hidden = ai;
-    this.dlg.querySelector('[data-step="corners"]').hidden = ai;
-    if (ai && this.step === 'corners') this.setStep('crop');
+    // the AI room measures width/depth itself; only a known ceiling height is useful
+    $('sizeGrid').querySelectorAll('label')[0].hidden = auto;
+    $('sizeGrid').querySelectorAll('label')[1].hidden = auto;
+    $('sizeTitle').textContent = auto ? 'Ceiling height (optional)' : 'Room size (metres)';
+    $('roomMeasured').parentElement.lastChild.textContent = auto ? ' I measured the height' : ' I measured these';
+    this.dlg.querySelector('[data-step="corners"]').hidden = ai || auto;
+    if ((ai || auto) && this.step === 'corners') this.setStep('crop');
     $('processBtn').textContent = ai ? 'Reconstruct with AI' : 'Build 3D room';
     this.validate();
   }
@@ -437,7 +451,7 @@ export class PhotoDialog {
       const job = await api.get(`/api/projects/${this.projectId}/job`);
       this.setProgress(job);
       if (['done', 'failed', 'interrupted'].includes(job.status)) return job;
-      await new Promise((r) => setTimeout(r, job.mode === 'worldbuilder' ? 2000 : 400));
+      await new Promise((r) => setTimeout(r, job.mode === 'worldbuilder' ? 2000 : job.mode === 'photo3d' ? 800 : 400));
     }
   }
 }

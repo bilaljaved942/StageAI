@@ -68,6 +68,7 @@
           <label class="switch"><input type="checkbox" id="pClamp" checked><span></span>Keep furniture inside room</label>
           <hr>
           <button id="wireBtn" class="menu-item" aria-pressed="false">Wireframe view</button>
+          <button id="photoViewBtn" class="menu-item" hidden>Photo view (where the photo was taken)</button>
           <button id="resetCamBtn" class="menu-item">Reset camera</button>
         </div>
       </div>
@@ -199,8 +200,8 @@
       <label class="field">Room type
         <select id="roomType"><option value="living">Living room</option><option value="bedroom">Bedroom</option><option value="office">Office</option><option value="other">Other</option></select>
       </label>
-      <div class="sub">Room size (metres)</div>
-      <div class="grid3">
+      <div class="sub" id="sizeTitle">Room size (metres)</div>
+      <div class="grid3" id="sizeGrid">
         <label>Width<input id="roomW" type="number" step="0.1" min="1" max="50" value="5"></label>
         <label>Depth<input id="roomD" type="number" step="0.1" min="1" max="50" value="4"></label>
         <label>Height<input id="roomH" type="number" step="0.05" min="1.8" max="10" value="2.7"></label>
@@ -208,6 +209,9 @@
       <label class="check"><input type="checkbox" id="roomMeasured"> I measured these</label>
       <label class="check" id="ceilingRow"><input type="checkbox" id="roomCeiling" checked> Add a ceiling</label>
       <div class="sub">How to build it</div>
+      <label class="mode-card"><input type="radio" name="pmode" value="photo3d">
+        <span><b>AI room</b> <em class="tag ok">for empty rooms</em><br>AI measures the walls, windows, floor and ceiling.
+        <ul id="p3dIssues" class="issues"></ul></span></label>
       <label class="mode-card"><input type="radio" name="pmode" value="guided" checked>
         <span><b>Guided layout</b> <em class="tag ok">works here</em><br>You mark the floor, we build the room. Fast, no AI.</span></label>
       <label class="mode-card"><input type="radio" name="pmode" value="worldbuilder">

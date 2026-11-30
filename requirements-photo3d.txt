@@ -1,0 +1,15 @@
+# Optional: "AI room from photo" (one photo of an empty room -> textured 3D room).
+# Models download once from Hugging Face on first use (~1.8 GB):
+#   Ruicheng/moge-2-vitl-normal (MoGe-2, Microsoft, MIT licence)
+#   openmmlab/upernet-convnext-base (UperNet ConvNeXt, MIT licence)
+# MoGe is installed without its optional extras (gradio, CUDA-only kernels) - see setup.sh.
+torch>=2.4
+torchvision>=0.19
+transformers>=4.45
+huggingface_hub
+trimesh
+click
+tqdm
+requests
+utils3d_moge @ git+https://github.com/EasternJournalist/utils3d-moge.git@62f09d58509485564e24d5d9f6aac9ee9ebc0c37
+pipeline @ git+https://github.com/EasternJournalist/pipeline.git@1c511390d90226c00c101f34b84df26a0f8789b4

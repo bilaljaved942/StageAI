@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# StageAI setup for macOS / Linux (idempotent).   ./setup.sh [--dev]
+# StageAI setup for macOS / Linux (idempotent).   ./setup.sh [--dev] [--ai]
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$PWD"
 WB_COMMIT=2852e3b6a833465455d625608c9341cc5747374c
 WB_REPO=https://github.com/AdamRolander/WorldBuilder.git
-DEV=0; [ "${1:-}" = "--dev" ] && DEV=1
+DEV=0; AI=0
+for a in "$@"; do case "$a" in --dev) DEV=1 ;; --ai) AI=1 ;; esac; done
 command -v git >/dev/null || { echo "Git is required."; exit 1; }
 UV="$(command -v uv || true)"
 if [ -z "$UV" ]; then
@@ -22,6 +23,12 @@ if [ $DEV = 1 ]; then
   "$UV" pip install --python .venv/bin/python -r requirements-dev.txt -r requirements-upstream-tests.txt -c constraints.txt
 else
   "$UV" pip install --python .venv/bin/python -r requirements.txt -c constraints.txt
+fi
+if [ $AI = 1 ]; then
+  echo "==> Installing the AI room models' libraries (torch, transformers, MoGe)"
+  "$UV" pip install --python .venv/bin/python -r requirements-photo3d.txt
+  # MoGe itself without its extras (gradio, CUDA-only kernels that don't build on macOS)
+  "$UV" pip install --python .venv/bin/python --no-deps "git+https://github.com/microsoft/MoGe.git"
 fi
 WB="$ROOT/upstream/WorldBuilder"
 if [ ! -d "$WB/.git" ]; then

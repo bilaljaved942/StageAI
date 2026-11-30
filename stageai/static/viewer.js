@@ -233,8 +233,24 @@ export class Viewer {
     this.hooks.onCamera?.();
   }
 
+  // Stand where the photo was taken (photo-3d rooms): same position, direction and field of view.
+  photoView(cam) {
+    const ok = (a) => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite);
+    if (!cam || !ok(cam.position) || !ok(cam.target)) return false;
+    if (this.mode !== 'perspective') this.setMode('perspective');
+    this.persp.fov = Number.isFinite(cam.fov) ? Math.min(100, Math.max(20, cam.fov)) : 50;
+    this.persp.updateProjectionMatrix();
+    this.persp.position.fromArray(cam.position);
+    this.orbit.target.fromArray(cam.target);
+    this.persp.lookAt(this.orbit.target);
+    this.orbit.update();
+    this.hooks.onCamera?.();
+    return true;
+  }
+
   resetCamera() {
     const { W, D, H } = this.roomSize();
+    if (this.persp.fov !== 50) { this.persp.fov = 50; this.persp.updateProjectionMatrix(); }
     if (this.mode === 'top') { this.fitOrtho(true); return; }
     if (this.mode === 'walk') { this.setMode('walk'); return; }
     const r = Math.max(W, D);
@@ -393,8 +409,26 @@ export class Viewer {
       ['Wall left', WALL_T, D, -W / 2 - WALL_T / 2, 0, [1, 0, 0]],
       ['Wall right', WALL_T, D, W / 2 + WALL_T / 2, 0, [-1, 0, 0]],
     ];
+    // photo-3d rooms: each wall's inside face carries its own photo texture
+    const faceOf = { 'Wall back': [4, 'back'], 'Wall front': [5, 'front'], 'Wall left': [0, 'left'], 'Wall right': [1, 'right'] };
+    const photoFace = (texName, repeatX, offsetX, repeatY = 1, offsetY = 0) => {
+      const base = this.textureFor(texName);
+      const t = repeatX === 1 && repeatY === 1 ? base : base.clone();
+      t.repeat.set(repeatX, repeatY); t.offset.set(offsetX, offsetY);
+      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: t, roughness: 0.9 });
+      mat.name = `${texName.split('-').slice(0, 2).join(' ')} material`;
+      return mat;
+    };
     for (const [name, w, d, x, z, n] of walls) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), forExport ? wallMat : wallMat.clone());
+      const [face, key] = faceOf[name];
+      const texName = data.wall_textures?.[key];
+      let mat = forExport ? wallMat : wallMat.clone();
+      if (texName) {
+        const wide = key === 'back' || key === 'front';
+        const inner = wide ? photoFace(texName, W / (W + 2 * WALL_T), WALL_T / (W + 2 * WALL_T)) : photoFace(texName, 1, 0);
+        mat = Array.from({ length: 6 }, (_, i) => (i === face ? inner : wallMat));
+      }
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, H, d), mat);
       m.position.set(x, H / 2, z);
       m.name = name;
       m.receiveShadow = true;
@@ -404,22 +438,25 @@ export class Viewer {
       g.add(m);
     }
     if (data.settings?.ceiling !== false) {
-      const c = new THREE.Mesh(new THREE.BoxGeometry(W + 2 * WALL_T, 0.06, D + 2 * WALL_T),
-        new THREE.MeshStandardMaterial({ color: 0xf3f2ee, roughness: 0.95 }));
-      c.material.name = 'Ceiling material';
+      const plain = new THREE.MeshStandardMaterial({ color: 0xf3f2ee, roughness: 0.95 });
+      plain.name = 'Ceiling material';
+      const cmat = data.ceiling_texture
+        ? Array.from({ length: 6 }, (_, i) => (i === 3 ? photoFace(data.ceiling_texture, W / (W + 2 * WALL_T), WALL_T / (W + 2 * WALL_T), D / (D + 2 * WALL_T), WALL_T / (D + 2 * WALL_T)) : plain))
+        : plain;
+      const c = new THREE.Mesh(new THREE.BoxGeometry(W + 2 * WALL_T, 0.06, D + 2 * WALL_T), cmat);
       c.position.y = H + 0.03;
       c.name = 'Ceiling';
       c.userData.surface = 'ceiling';
       g.add(c);
     }
-    if (!forExport && this.wireframe) g.traverse((o) => { if (o.isMesh) o.material.wireframe = true; });
+    if (!forExport && this.wireframe) g.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) m.wireframe = true; });
     return g;
   }
 
   async sync(data) {
     const token = ++this.syncToken;
     this.data = data;
-    const shellKey = data.shell ? JSON.stringify([data.room, data.floor_texture, data.wall_color, data.settings?.ceiling !== false]) : 'none';
+    const shellKey = data.shell ? JSON.stringify([data.room, data.floor_texture, data.ceiling_texture, data.wall_textures, data.wall_color, data.settings?.ceiling !== false]) : 'none';
     if (shellKey !== this.shellKey) {
       this.clearShell();
       if (data.shell) this.shell.add(this.buildShell(data));
@@ -493,7 +530,7 @@ export class Viewer {
       }
     } else {
       const g = o.design ? buildDesign(o.design, o.dimensions, o.color) : buildFurniture(o.kind, o.dimensions, o.color);
-      if (this.wireframe) g.traverse((m) => { if (m.isMesh) m.material.wireframe = true; });
+      if (this.wireframe) g.traverse((m) => { if (m.isMesh) for (const mm of [].concat(m.material)) mm.wireframe = true; });
       root.add(g);
     }
     return root;
@@ -696,8 +733,9 @@ export class Viewer {
         const shell = this.buildShell(data, true);
         for (const m of shell.children) m.visible = true;
         root.add(shell);
-        if (data.floor_texture) {
-          const tex = this.textureFor(data.floor_texture);
+        for (const name of [data.floor_texture, data.ceiling_texture, ...Object.values(data.wall_textures || {})]) {
+          if (!name) continue;
+          const tex = this.textureFor(name);
           if (!tex.image) await new Promise((res) => { const t0 = Date.now(); const i = setInterval(() => { if (tex.image || Date.now() - t0 > 8000) { clearInterval(i); res(); } }, 50); });
         }
       }

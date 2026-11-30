@@ -17,7 +17,7 @@ const PROVENANCE = {
 const GROUP_TITLES = { structure: 'Room surfaces', furniture: 'Furniture', decor: 'Decor & lighting', marker: 'Doors & windows', imported: 'Reconstructed objects' };
 const CATS = ['All', 'My designs', ...CATEGORIES.slice(1)];
 const STARTS = [
-  { key: 'photo', icon: 'i-camera', title: 'From a photo', text: 'Upload a photo, mark 4 floor corners.' },
+  { key: 'photo', icon: 'i-camera', title: 'From a photo', text: 'Upload a photo of the room.' },
   { key: 'blank', icon: 'i-cube', title: 'Empty room', text: 'Start with a 5 × 4 m room.' },
   { key: 'glb', icon: 'i-import', title: 'Open a 3D scene', text: 'Open any .glb file.' },
 ];
@@ -64,8 +64,10 @@ const viewer = new Viewer($('viewport'), {
 });
 
 const photo = new PhotoDialog({
-  onDone: (pid, mode) => openProject(pid, { skipConfirm: true }).then(() => toast(mode === 'guided'
-    ? 'Your room is ready. Next: add furniture from the left.' : 'Reconstruction imported.')),
+  onDone: (pid, mode) => openProject(pid, { skipConfirm: true }).then(() => {
+    if (mode === 'photo3d') goPhotoView();
+    toast(mode === 'worldbuilder' ? 'Reconstruction imported.' : 'Your room is ready. Next: add furniture from the left.');
+  }),
   getCapabilities: () => state.cap,
   toast,
 });
@@ -351,6 +353,7 @@ function refreshAll() {
 }
 
 function updateButtons() {
+  $('photoViewBtn').hidden = !state.scene?.camera?.photo;
   const has = !!state.scene, sel = !!state.selected;
   document.body.classList.toggle('no-room', !has);
   $('saveBtn').disabled = !has; $('exportBtn').disabled = !has;
@@ -608,6 +611,13 @@ function setViewButtons(mode) {
   renderGuide();
 }
 
+function goPhotoView() {
+  const cam = state.scene?.camera?.photo;
+  if (!cam) return;
+  viewer.photoView(cam);
+  setViewButtons('perspective');
+}
+
 function setView(mode) {
   if (!state.scene && mode !== 'perspective') return;
   viewer.setMode(mode);
@@ -845,6 +855,7 @@ function bind() {
     viewer.setWireframe(on);
   });
   $('resetCamBtn').addEventListener('click', () => { viewer.resetCamera(); toggleViewMenu(false); });
+  $('photoViewBtn').addEventListener('click', () => { goPhotoView(); toggleViewMenu(false); });
   $('zoomInBtn').addEventListener('click', () => viewer.zoom(1.35));
   $('zoomOutBtn').addEventListener('click', () => viewer.zoom(1 / 1.35));
   $('zoomFitBtn').addEventListener('click', () => viewer.resetCamera());

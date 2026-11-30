@@ -8,6 +8,7 @@ It runs on `127.0.0.1` with no cloud service, no API key and no account. The edi
 
 | Workflow | What it does | Where it runs |
 | --- | --- | --- |
+| **AI room from a photo** | For a photo of an **empty** room. MoGe-2 measures depth and the camera, UperNet labels walls / floor / ceiling / windows / doors, and StageAI fits the room box and projects the photo onto every surface, so walls keep their windows, doors and paint and the floor keeps its boards. About 10 s per photo on an M1 Pro. | macOS (Apple GPU), Linux/Windows (CPU or NVIDIA) |
 | **Guided photo layout** | You mark 4 floor corners on a photo. StageAI projects the floor onto a texture and builds a real rectangular room (floor, 4 walls, optional ceiling) at your dimensions. No AI. | Windows, macOS, Linux |
 | **Import 3D scene** | Load a [WorldBuilder](https://github.com/AdamRolander/WorldBuilder) `scene_lite.glb` (or any self-contained GLB). Every mesh becomes an independent, editable object with its textures. | Windows, macOS, Linux |
 | **WorldBuilder AI** | Runs the real upstream pipeline (Qwen3-VL → SAM 3 → SAM 3D Objects → WorldBuilder room fitting/placement/export) in a separate environment, then imports the result. | **Linux x86-64 + NVIDIA GPU with ~24 GB VRAM only** |
@@ -35,6 +36,8 @@ You can also double-click `launch.cmd`. Add `-Dev` to setup for test tools and t
 ./launch.sh          # ./launch.sh --no-browser --port 5175
 ```
 
+**AI room from a photo (optional):** `./setup.sh --ai` installs PyTorch, transformers and MoGe. The two models (~1.8 GB, MIT licence) download from Hugging Face the first time you build a room.
+
 **AI designer (optional):** install Ollama, then run `ollama pull qwen3:8b`. Everything else works without it, and the designer tells you what's missing.
 
 Setup needs Git. It uses `uv` (installed into `tools/uv` if missing) and a workspace-local Python 3.13 in `.venv`. It does not change PATH or the execution policy.
@@ -44,7 +47,7 @@ Setup needs Git. It uses `uv` (installed into `tools/uv` if missing) and a works
 The right panel shows **Your progress** (create → add furniture → arrange → save → download), and a hint at the top of the 3D view always says what to do next.
 
 1. **Start a room.** Click *New room*, then choose *From a photo*, *Empty room* or *Open a 3D scene*.
-2. **Photo rooms:** crop or rotate the photo. On step 2, drag the numbered dots to the floor corners: 1 back-left, 2 back-right, 3 front-right, 4 front-left. Enter the room size and tick *I measured these* if you measured it.
+2. **Photo rooms:** crop or rotate the photo. With **AI room** (the default when installed) just press *Build 3D room*; enter the ceiling height if you measured it. The room opens in **Photo view**, standing where the photo was taken (also in the *View* menu). With **Guided layout**, on step 2 drag the numbered dots to the floor corners: 1 back-left, 2 back-right, 3 front-right, 4 front-left. Enter the room size and tick *I measured these* if you measured it.
 3. **Add furniture:** use *Design with AI*, or pick from the 14-item library (sofa, lounge chair, coffee table, double bed, desk, wardrobe, sideboard, bookshelf, floor lamp, rug, plant, vase, door marker, window marker).
 4. **Edit:** click an object. Drag the coloured arrows, or use the bar at the bottom (Move, Rotate, Resize, 90°, Copy, Delete). Name, colour, size and rotation are on the right, with the exact position under *Exact position*.
 5. **View:** 3D orbit, Top plan, Walk (W S forward/back, A D sideways, drag or ← → / Q E to turn, Esc to exit), wireframe, floor/wall/ceiling switches, automatic wall cut-away.
@@ -58,6 +61,7 @@ The right panel shows **Your progress** (create → add furniture → arrange �
 
 ## Honest limits
 
+- AI room expects an **empty, rectangular room** (walls at right angles). Walls the photo doesn't show (usually the one behind the camera) are placed by estimate and painted the median wall colour; unseen floor is filled by mirroring the seen boards. Windows and doors are part of the wall picture, not 3D openings. Sizes come from MoGe's metric depth (typically within ~10 %); a measured ceiling height makes them exact in proportion.
 - Guided layout is a **user-guided rectangular approximation**. It has no detection, segmentation or depth estimation. Photographed furniture stays flat in the floor texture, and hidden surfaces and exact sizes cannot be recovered.
 - Dimensions are *estimated* unless you mark them *measured*.
 - Door and window markers are placed objects. **They do not cut holes in walls.**
@@ -115,6 +119,7 @@ Interactive API docs are at `/api/docs`. Cross-origin browser requests that chan
 .venv/bin/python -m pytest                     # API + pipeline (Windows: .venv\Scripts\python -m pytest)
 .venv/bin/python scripts/browser_smoke.py --url http://127.0.0.1:5174/
 .venv/bin/python scripts/gizmo_smoke.py   --url http://127.0.0.1:5174/
+.venv/bin/python scripts/photo3d_smoke.py --url http://127.0.0.1:5174/ --photo path/to/empty-room.jpg   # needs --ai setup
 ```
 
 The browser tests use your installed Chrome or Edge. For a clean QA run, start the server with `STAGEAI_DATA_DIR` pointing at a temporary folder. Results from the latest run are in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).

@@ -98,7 +98,7 @@ def main() -> int:
             page.wait_for_selector("#emptyState:not([hidden])")
             run.shot("01-empty-state")
             run.check("empty state shown", page.is_visible("#emptyState"))
-            run.check("library has 14 assets", page.locator(".lib-card").count() == 14)
+            run.check("library has 14 assets", page.locator(".lib-card:not(:has(.badge))").count() == 14)  # saved AI designs carry a badge
 
             # ---- guided photo workflow -------------------------------------
             page.click("[data-start=photo]")
@@ -106,6 +106,7 @@ def main() -> int:
             page.wait_for_selector("#stageWrap:not([hidden])")
             page.wait_for_timeout(500)
             run.shot("02-photo-crop")
+            page.check("input[name=pmode][value=guided]")  # the AI room is the default when installed
             page.click("[data-step=corners]")
             page.wait_for_selector(".corner")
             # drag corner 1 (back-left) a little with the real pointer

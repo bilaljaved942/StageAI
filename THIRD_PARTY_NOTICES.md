@@ -9,6 +9,10 @@
 
 ## Models (not included, not redistributed)
 
+The AI room (`stageai/photo3d.py`, optional `requirements-photo3d.txt`) downloads two models from Hugging Face on first use:
+**MoGe-2** `Ruicheng/moge-2-vitl-normal` (Microsoft, MIT) and **UperNet + ConvNeXt** `openmmlab/upernet-convnext-base` (OpenMMLab, MIT),
+run with PyTorch (BSD-3) and transformers (Apache-2.0).
+
 The AI furniture designer talks to **Ollama** (MIT, installed separately) running **Qwen3 8B** (Apache-2.0, pulled by you with `ollama pull qwen3:8b`).
 
 Full AI reconstruction uses models that **you** download under their own terms:

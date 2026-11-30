@@ -148,6 +148,11 @@ def wb_python() -> Optional[str]:
 _CAP_CACHE: dict[str, Any] = {}
 
 
+def _photo3d_ok() -> bool:
+    from . import photo3d
+    return photo3d.available()[0]
+
+
 def capabilities(refresh: bool = False) -> dict:
     if not refresh and _CAP_CACHE.get("t", 0) > time.time() - 30:
         return _CAP_CACHE["data"]
@@ -208,6 +213,7 @@ def capabilities(refresh: bool = False) -> dict:
             "vlm_url": os.environ.get("WORLDBUILDER_VLM_URL", "http://127.0.0.1:8765"),
         },
         "guided_available": True,
+        "photo3d_available": _photo3d_ok(),
         "import_available": True,
         "ai_available": not issues,
         "issues": issues,
@@ -340,7 +346,54 @@ def run_guided(project_id: str, req: ReconstructRequest, progress: Callable[[str
     storage.save_scene(project_id, scene)
     storage.update_project_meta(project_id, prepared=prepared,
                                 reconstruct_settings=req.model_dump(exclude={"name"}))
-    _remove_unreferenced(d, {floor_name, prepared}, ("floor-", "prepared-"))
+    _remove_unreferenced(d, {floor_name, prepared}, ("floor-", "prepared-", "surf-"))
+    progress("done", 1.0, "Room ready")
+
+
+def run_photo3d(project_id: str, req: ReconstructRequest, progress: Callable[[str, float, str], None]) -> None:
+    """AI room from one photo of an empty room (MoGe-2 depth + SegFormer labels, see photo3d.py)."""
+    from . import photo3d
+    ok, why = photo3d.available()
+    if not ok:
+        raise JobError("photo3d_unavailable", "The AI room models aren't installed.",
+                       "Run: .venv/bin/pip install -r requirements-photo3d.txt")
+    progress("preparing", 0.1, "Preparing photo")
+    data = _original_bytes(project_id)
+    try:
+        im = imaging.prepare_image(data, req.rotation, req.crop)
+    except imaging.ImageError as e:
+        raise JobError(e.code, e.message, "Adjust the crop or rotation and try again.") from e
+    progress("depth", 0.3, "Measuring the room (AI depth + labels)")
+    measured = req.room.height if req.room.source == "user-measured" else None
+    try:
+        fit = photo3d.reconstruct(im, measured_height=measured)
+    except photo3d.Photo3DError as e:
+        raise JobError(e.code, e.message, e.fix or "Try a wider photo of the empty room, taken from standing height.") from e
+    progress("building", 0.8, "Building walls, floor and ceiling")
+    d = storage.project_dir(project_id)
+    prepared = _unique_asset("prepared", ".jpg")
+    storage.atomic_write_bytes(d / prepared, imaging.encode_jpeg(im))
+    storage.atomic_write_bytes(d / "thumbnail.png", imaging.thumbnail_png(im))
+    names = {}
+    for surf, tex in fit.textures.items():
+        names[surf] = _unique_asset(f"surf-{surf}", ".jpg")
+        storage.atomic_write_bytes(d / names[surf], imaging.encode_jpeg(tex, quality=90))
+    old = storage.load_scene(project_id)
+    keep = [o for o in old.objects if o.asset is None and o.group != "structure"] if old.shell else []
+    room = Room(width=round(fit.width, 3), depth=round(fit.depth, 3), height=round(fit.height, 3),
+                source="user-measured" if fit.height_source == "measured" else "estimated")
+    scene = Scene(name=req.name or old.name, room=room, room_type=req.room_type, shell=True,
+                  floor_texture=names["floor"], ceiling_texture=names["ceiling"],
+                  wall_textures={k: names[k] for k in ("back", "front", "left", "right")},
+                  openings=fit.openings[:40], wall_color=fit.wall_color, objects=keep,
+                  camera={**old.camera, "photo": fit.camera},
+                  settings={**old.settings, "ceiling": req.ceiling, "photo_view": True,
+                            "estimated_surfaces": fit.estimated, "coverage": fit.coverage},
+                  warnings=fit.warnings[:10], provenance="photo-3d")
+    storage.save_scene(project_id, scene)
+    storage.update_project_meta(project_id, prepared=prepared,
+                                reconstruct_settings=req.model_dump(exclude={"name"}))
+    _remove_unreferenced(d, set(names.values()) | {prepared}, ("floor-", "prepared-", "surf-"))
     progress("done", 1.0, "Room ready")
 
 
@@ -473,7 +526,7 @@ class JobManager:
         self.q: "queue.Queue[tuple[JobState, ReconstructRequest]]" = queue.Queue(maxsize=limit)
         self.lock = threading.Lock()
         self.thread: Optional[threading.Thread] = None
-        self.runners: dict[str, Callable] = {"guided": run_guided, "worldbuilder": run_worldbuilder}
+        self.runners: dict[str, Callable] = {"guided": run_guided, "photo3d": run_photo3d, "worldbuilder": run_worldbuilder}
 
     def start(self) -> None:
         self.recover()

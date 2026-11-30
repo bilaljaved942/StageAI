@@ -135,12 +135,15 @@ class Scene(BaseModel):
     room_type: Literal["living", "bedroom", "office", "other"] = "living"
     shell: bool = True
     floor_texture: Optional[str] = None
+    ceiling_texture: Optional[str] = None
+    wall_textures: dict[str, str] = Field(default_factory=dict)  # back/front/left/right -> asset
+    openings: list[dict[str, Any]] = Field(default_factory=list, max_length=40)  # detected windows/doors
     wall_color: str = "#e1e5e2"
     objects: list[SceneObject] = Field(default_factory=list, max_length=MAX_OBJECTS)
     camera: dict[str, Any] = Field(default_factory=dict)
     settings: dict[str, Any] = Field(default_factory=dict)
     warnings: list[str] = Field(default_factory=list, max_length=MAX_WARNINGS)
-    provenance: Literal["manual", "guided-photo-projection", "imported-glb", "worldbuilder"] = "manual"
+    provenance: Literal["manual", "guided-photo-projection", "photo-3d", "imported-glb", "worldbuilder"] = "manual"
 
     @field_validator("wall_color")
     @classmethod
@@ -149,11 +152,19 @@ class Scene(BaseModel):
             raise ValueError("wall_color must look like #a1b2c3")
         return v
 
-    @field_validator("floor_texture")
+    @field_validator("floor_texture", "ceiling_texture")
     @classmethod
     def _tex(cls, v: Optional[str]) -> Optional[str]:
         if v is not None and not is_safe_asset_name(v):
             raise ValueError("invalid floor texture reference")
+        return v
+
+    @field_validator("wall_textures")
+    @classmethod
+    def _walls(cls, v: dict[str, str]) -> dict[str, str]:
+        for k, name in v.items():
+            if k not in ("back", "front", "left", "right") or not is_safe_asset_name(name):
+                raise ValueError("invalid wall texture reference")
         return v
 
     @field_validator("warnings")
@@ -184,8 +195,9 @@ class Scene(BaseModel):
 
     def referenced_assets(self) -> set[str]:
         refs = {o.asset for o in self.objects if o.asset}
-        if self.floor_texture:
-            refs.add(self.floor_texture)
+        for t in (self.floor_texture, self.ceiling_texture, *self.wall_textures.values()):
+            if t:
+                refs.add(t)
         return refs
 
 
@@ -198,7 +210,7 @@ class Crop(BaseModel):
 
 class ReconstructRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["guided", "worldbuilder"] = "guided"
+    mode: Literal["guided", "photo3d", "worldbuilder"] = "guided"
     rotation: int = 0  # clockwise degrees, multiple of 90
     crop: list[float] = Field(default_factory=lambda: [0.0, 0.0, 1.0, 1.0], min_length=4, max_length=4)
     corners: Optional[list[list[float]]] = None  # BL, BR, FR, FL normalized on the prepared image

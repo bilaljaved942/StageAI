@@ -191,6 +191,12 @@ async def reconstruct(pid: str, req: ReconstructRequest):
             imaging.validate_corners(req.corners)
         except imaging.ImageError as e:
             return error(400, e.code, e.message)
+    elif req.mode == "photo3d":
+        from . import photo3d
+        ok, _why = photo3d.available()
+        if not ok:
+            return error(409, "photo3d_unavailable", "The AI room models aren't installed.",
+                         "Run: .venv/bin/pip install -r requirements-photo3d.txt, then restart StageAI.")
     else:
         try:
             await run_in_threadpool(pipeline.preflight, False)
