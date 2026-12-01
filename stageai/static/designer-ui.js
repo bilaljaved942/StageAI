@@ -38,6 +38,22 @@ export class DesignerDialog {
     this.checkStatus();
   }
 
+  // Open with a saved design loaded, ready for changes ("make it darker").
+  openWith(spec) {
+    this.reset();
+    const intro = `Here is your ${spec.name}. What would you like to change?`;
+    this.spec = JSON.parse(JSON.stringify(spec));
+    this.messages = [{ role: 'user', content: `Design: ${spec.name}` }, { role: 'assistant', content: intro }];
+    $('chatLog').innerHTML = '';
+    this.bot(intro);
+    this.renderExamples();
+    this.dlg.showModal();
+    this.startRender();
+    this.showPreview(this.spec);
+    $('chatInput').focus();
+    this.checkStatus();
+  }
+
   reset() {
     this.messages = []; this.spec = null;
     $('chatLog').innerHTML = '';
@@ -52,9 +68,12 @@ export class DesignerDialog {
     try {
       const s = await api.get('/api/designer/status');
       this.available = s.available;
+      $('aiHint').textContent = String(s.model || '').startsWith('groq/')
+        ? 'Uses Groq cloud AI. Each answer takes a few seconds.'
+        : 'Runs on this computer with a local AI model. Each answer takes about 5–30 seconds.';
       box.hidden = s.available;
-      if (!s.available) box.innerHTML = `<b>The local AI isn’t ready.</b> ${s.message}<br>To fix: <code>${s.fix.replace(/^Run: /, '')}</code>, then reopen this window.`;
-    } catch { this.available = false; box.hidden = false; box.textContent = 'Could not check the local AI.'; }
+      if (!s.available) box.innerHTML = `<b>The AI isn’t ready.</b> ${s.message}<br>To fix: <code>${s.fix.replace(/^Run: /, '')}</code>, then reopen this window.`;
+    } catch { this.available = false; box.hidden = false; box.textContent = 'Could not check the AI.'; }
     $('chatSend').disabled = !this.available || this.busy;
   }
 
@@ -178,15 +197,28 @@ export class DesignerDialog {
     $('previewEmpty').hidden = !!spec;
     $('previewInfo').hidden = !spec;
     $('pvAdd').disabled = !spec; $('pvSave').disabled = !spec;
-    if (!spec) return;
+    if (!spec) { this.shown = null; return; }
     this.obj = buildDesign(spec);
     this.scene.add(this.obj);
     const sphere = new THREE.Box3().setFromObject(this.obj).getBoundingSphere(new THREE.Sphere());
-    this.controls.target.copy(sphere.center);
-    const dist = sphere.radius / Math.sin((35 * Math.PI) / 360) * 1.1;
-    this.cam.position.copy(sphere.center).add(new THREE.Vector3(0.7, 0.55, 1).normalize().multiplyScalar(dist));
-    this.controls.autoRotate = true;
+    // A change to the same piece keeps the camera, so "shorter" or "wider" is visible.
+    const prev = this.shown;
+    const keep = prev && prev.type === spec.type && this.frameR && sphere.radius < this.frameR * 1.2 && sphere.radius > this.frameR * 0.6;
+    if (!keep) {
+      this.frameR = sphere.radius;
+      this.controls.target.copy(sphere.center);
+      const dist = sphere.radius / Math.sin((35 * Math.PI) / 360) * 1.1;
+      this.cam.position.copy(sphere.center).add(new THREE.Vector3(0.7, 0.55, 1).normalize().multiplyScalar(dist));
+      this.controls.autoRotate = true;
+    }
     this.controls.update();
+    if (prev && prev.type === spec.type) {
+      notes = [...notes];
+      for (const [k, label] of [['width', 'Width'], ['height', 'Height'], ['depth', 'Depth']]) {
+        if (Math.abs(prev[k] - spec[k]) >= 0.005) notes.unshift(`${label}: ${prev[k].toFixed(2)} → ${spec[k].toFixed(2)} m`);
+      }
+    }
+    this.shown = spec;
     $('pvName').textContent = spec.name;
     $('pvSize').textContent = `${spec.width.toFixed(2)} × ${spec.height.toFixed(2)} × ${spec.depth.toFixed(2)} m (W × H × D) · ${spec.material}`;
     const ul = $('pvNotes');

@@ -103,6 +103,7 @@ def test_chat_flow_with_mocked_model(monkeypatch):
 
 
 def test_unavailable_model_gives_actionable_error(client, monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.setattr(designer, "OLLAMA_URL", "http://127.0.0.1:9")
     st = client.get("/api/designer/status").json()
     assert st["available"] is False and "ollama" in st["fix"].lower()
@@ -141,3 +142,40 @@ def test_real_local_model():
     spec = DesignSpec.model_validate(r["spec"])
     assert spec.type == "cabinet" and spec.options.drawers == 6
     assert 0.5 < spec.width < 2.5 and 0.5 < spec.height < 1.6
+
+
+def test_groq_used_when_key_set(monkeypatch):
+    """With a key, calls go to Groq's OpenAI-style API in JSON mode, schema in the system message."""
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    sent = {}
+
+    class R:
+        status_code = 200
+        text = ""
+        def json(self):
+            return {"choices": [{"message": {"content": '{"name": "Oak table", "type": "table"}'}}]}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        sent.update(url=url, body=json, headers=headers)
+        return R()
+
+    monkeypatch.setattr(designer.requests, "post", fake_post)
+    out = designer.call_llm([{"role": "system", "content": "sys"}, {"role": "user", "content": "oak table"}])
+    assert out["type"] == "table"
+    assert sent["url"].startswith("https://api.groq.com/") and sent["headers"]["Authorization"] == "Bearer test-key"
+    assert sent["body"]["response_format"] == {"type": "json_object"}
+    assert "JSON schema" in sent["body"]["messages"][0]["content"]
+    assert designer.active_model().startswith("groq/")
+
+
+def test_groq_rate_limit_is_clear(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+
+    class R:
+        status_code = 429
+        text = "rate limit"
+
+    monkeypatch.setattr(designer.requests, "post", lambda *a, **k: R())
+    with pytest.raises(designer.DesignerError) as e:
+        designer.call_llm([{"role": "user", "content": "chair"}])
+    assert e.value.code == "rate_limited" and e.value.status == 429

@@ -300,7 +300,7 @@ function addDesign(spec) {
   const o = { id: newId(), name: spec.name.slice(0, 120), kind: 'design', group: DESIGN_GROUP[spec.type] || 'furniture',
     position: [0, spec.options?.elevation || 0, 0], rotation: 0, dimensions: [spec.width, spec.height, spec.depth],
     color: spec.colors.main, asset: null, mesh_name: null, visible: true, design: spec,
-    evidence: 'Designed with the local AI (Ollama); geometry built by StageAI' };
+    evidence: 'Designed with AI (Groq or local Ollama); geometry built by StageAI' };
   placeNew(o, spec.name);
 }
 
@@ -319,10 +319,34 @@ function duplicateSelected() {
 
 function deleteSelected() {
   const o = obj(state.selected);
-  if (!o) return;
+  if (o) removeObject(o);
+}
+
+function removeObject(o) {
   commit((s) => { s.objects = s.objects.filter((x) => x.id !== o.id); });
-  select(null);
+  if (state.selected === o.id) select(null);
   status(`Deleted ${o.name}`);
+  toast(`Deleted “${o.name}”. Press Ctrl+Z to undo.`);
+}
+
+const ADDED_GROUPS = new Set(['furniture', 'decor', 'marker']);
+function clearFurniture() {
+  if (!state.scene) return;
+  const n = state.scene.objects.filter((o) => ADDED_GROUPS.has(o.group)).length;
+  if (!n) { toast('There is no furniture to remove.'); return; }
+  if (!window.confirm(`Remove all ${n} added pieces from this room? You can undo this.`)) return;
+  commit((s) => { s.objects = s.objects.filter((o) => !ADDED_GROUPS.has(o.group)); });
+  select(null);
+  toast(`Removed ${n} pieces. Press Ctrl+Z to undo.`);
+}
+
+function saveImage() {
+  if (!state.scene) return;
+  const a = document.createElement('a');
+  a.href = viewer.snapshotPNG(2400);
+  a.download = `${(state.scene.name || 'room').replace(/[^\w\- ]+/g, '').trim() || 'room'}.png`;
+  a.click();
+  toast('Image saved to your Downloads.');
 }
 
 function turnSelected() {
@@ -356,7 +380,8 @@ function updateButtons() {
   $('photoViewBtn').hidden = !state.scene?.camera?.photo;
   const has = !!state.scene, sel = !!state.selected;
   document.body.classList.toggle('no-room', !has);
-  $('saveBtn').disabled = !has; $('exportBtn').disabled = !has;
+  $('saveBtn').disabled = !has; $('exportBtn').disabled = !has; $('snapBtn').disabled = !has;
+  $('clearBtn').disabled = !has || !state.scene.objects.some((o) => ADDED_GROUPS.has(o.group));
   $('undoBtn').disabled = !state.history.length; $('redoBtn').disabled = !state.future.length;
   $('dupBtn').disabled = !sel; $('delBtn').disabled = !sel;
   $('selBar').hidden = !sel || viewer.mode === 'walk';
@@ -415,7 +440,7 @@ function renderNotes() {
   const s = state.scene;
   const notes = [`${PROVENANCE[s.provenance] || s.provenance}. ${fmt(s.room.width, 1)} × ${fmt(s.room.depth, 1)} m, ${fmt(s.room.height, 2)} m high (${s.room.source === 'user-measured' ? 'measured' : 'estimated'}).`, ...s.warnings];
   if (s.objects.some((o) => o.group === 'marker')) notes.push('Door and window markers are placed objects. They do not cut holes in walls.');
-  if (s.objects.some((o) => o.design)) notes.push('AI-designed pieces are built from simple shapes by a local AI model. They are stylised, not photo-real.');
+  if (s.objects.some((o) => o.design)) notes.push('AI-designed pieces are built from simple shapes by an AI model. They are stylised, not photo-real.');
   for (const n of notes) { const li = document.createElement('li'); li.textContent = n; ul.append(li); }
 }
 
@@ -437,9 +462,11 @@ function renderTree() {
       row.dataset.id = o.id;
       row.innerHTML = `<span class="sw" style="background:${o.color ? esc(o.color) : 'linear-gradient(135deg,#8c9b94,#5b6a64)'}"></span>
         <span class="nm" title="${esc(o.name)}">${o.design ? '✦ ' : ''}${esc(o.name)}</span>
-        <button class="eye" aria-label="${o.visible === false ? 'Show' : 'Hide'} ${esc(o.name)}" title="${o.visible === false ? 'Show' : 'Hide'}"><svg class="i"><use href="#${o.visible === false ? 'i-eye-off' : 'i-eye'}"/></svg></button>`;
+        <button class="eye" aria-label="${o.visible === false ? 'Show' : 'Hide'} ${esc(o.name)}" title="${o.visible === false ? 'Show' : 'Hide'}"><svg class="i"><use href="#${o.visible === false ? 'i-eye-off' : 'i-eye'}"/></svg></button>
+        <button class="rm" aria-label="Delete ${esc(o.name)}" title="Delete (you can undo)"><svg class="i"><use href="#i-trash"/></svg></button>`;
       row.addEventListener('click', (e) => {
         if (e.target.closest('.eye')) { commit(() => { o.visible = o.visible === false; }); return; }
+        if (e.target.closest('.rm')) { removeObject(o); return; }
         select(o.id);
       });
       tree.append(row);
@@ -480,7 +507,7 @@ async function loadLibrary() {
   renderLibrary();
 }
 
-function libCard({ key, title, sub, img, onAdd, badge, onDelete, dataKind }) {
+function libCard({ key, title, sub, img, onAdd, badge, onDelete, onEdit, dataKind }) {
   const b = document.createElement('div');
   b.className = 'lib-card';
   b.setAttribute('role', 'button');
@@ -490,12 +517,24 @@ function libCard({ key, title, sub, img, onAdd, badge, onDelete, dataKind }) {
   b.title = `Add ${title}`;
   b.setAttribute('aria-label', `Add ${title}`);
   b.innerHTML = `<img alt="" src="${img}">${badge ? `<span class="badge">${badge}</span>` : ''}<b>${esc(title)}</b><small>${esc(sub)}</small><span class="add"><svg class="i"><use href="#i-plus"/></svg></span>`;
-  if (onDelete) {
-    const del = document.createElement('button');
-    del.className = 'del'; del.title = 'Delete from My designs'; del.setAttribute('aria-label', `Delete ${title} from My designs`);
-    del.innerHTML = '<svg class="i"><use href="#i-trash"/></svg>';
-    del.addEventListener('click', (e) => { e.stopPropagation(); onDelete(); });
-    b.append(del);
+  if (onDelete || onEdit) {
+    const acts = document.createElement('div');
+    acts.className = 'card-acts';
+    if (onEdit) {
+      const ed = document.createElement('button');
+      ed.type = 'button'; ed.className = 'edit-btn'; ed.title = 'Change it with AI'; ed.setAttribute('aria-label', `Edit ${title} with AI`);
+      ed.innerHTML = '<svg class="i"><use href="#i-edit"/></svg>Edit';
+      ed.addEventListener('click', (e) => { e.stopPropagation(); onEdit(); });
+      acts.append(ed);
+    }
+    if (onDelete) {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'del-btn'; del.title = 'Delete from My designs'; del.setAttribute('aria-label', `Delete ${title} from My designs`);
+      del.innerHTML = '<svg class="i"><use href="#i-trash"/></svg>Delete';
+      del.addEventListener('click', (e) => { e.stopPropagation(); onDelete(); });
+      acts.append(del);
+    }
+    b.append(acts);
   }
   const go = () => onAdd();
   b.addEventListener('click', go);
@@ -525,7 +564,7 @@ function renderLibrary() {
       let img = '';
       try { img = designThumbnail(s); } catch { /* no WebGL */ }
       cards.push(libCard({ key: 'lib:' + item.id, title: s.name, sub: `${fmt(s.width, 1)} × ${fmt(s.height, 1)} × ${fmt(s.depth, 1)} m`,
-        img, badge: '✦ AI', onAdd: () => addDesign(s), onDelete: () => deleteDesign(item) }));
+        img, badge: '✦ AI', onAdd: () => addDesign(s), onDelete: () => deleteDesign(item), onEdit: () => designer.openWith(s) }));
     }
   }
   for (const a of LIBRARY) {
@@ -668,8 +707,8 @@ function closeOn(dlg) { for (const b of dlg.querySelectorAll('[data-close]')) b.
 
 function renderStartCards() {
   for (const wrap of document.querySelectorAll('[data-starts]')) {
-    wrap.innerHTML = STARTS.map((s) => `<button class="start-card" data-start="${s.key}">
-      <svg class="i big"><use href="#${s.icon}"/></svg><div><b>${s.title}</b><span>${s.text}</span></div></button>`).join('');
+    wrap.innerHTML = STARTS.map((s, i) => `<button class="start-card" data-start="${s.key}">
+      <span class="num" aria-hidden="true">0${i + 1}</span><svg class="i big"><use href="#${s.icon}"/></svg><div><b>${s.title}</b><span>${s.text}</span></div></button>`).join('');
   }
 }
 
@@ -840,6 +879,8 @@ function bind() {
   $('projectsBtn').addEventListener('click', showProjects);
   $('saveBtn').addEventListener('click', () => save());
   $('exportBtn').addEventListener('click', exportGLB);
+  $('snapBtn').addEventListener('click', saveImage);
+  $('clearBtn').addEventListener('click', clearFurniture);
   $('helpBtn').addEventListener('click', () => $('helpDialog').showModal());
   $('hardwareBtn').addEventListener('click', () => { $('helpDialog').close(); showHardware(); });
   $('undoBtn').addEventListener('click', undo);

@@ -230,22 +230,47 @@ const B = {
     }
   },
   lamp(g, w, h, d, C, o, M) {
-    const shadeMat = material(C.main, 'fabric', { side: THREE.DoubleSide, emissive: new THREE.Color(C.main), emissiveIntensity: 0.3 });
+    // main = shade, secondary = pole and base, accent = metal trim (rims, collars, finial)
+    const shadeMat = material(C.main, 'fabric', { side: THREE.DoubleSide, emissive: new THREE.Color(C.main), emissiveIntensity: 0.25 });
+    const ring = (name, r, y, tube = 0.006) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 48), M.acc);
+      m.name = name; m.rotation.x = Math.PI / 2; m.position.y = y; g.add(m); return m;
+    };
     const table = h < 0.9;
-    const sh = Math.min(0.35, h * (table ? 0.4 : 0.22));
+    const sh = Math.min(table ? 0.32 : 0.38, h * (table ? 0.4 : 0.24));
+    const shadeY = h - sh;
     if (table) {
-      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), M.sec);
-      body.name = 'Lamp base'; body.scale.set(w * 0.3, (h - sh) * 0.5, w * 0.3); body.position.y = (h - sh) * 0.5; g.add(body);
+      const bodyH = (shadeY - 0.06) * 0.85;
+      cyl(g, 'Foot', w * 0.2, w * 0.22, 0.02, 0, 0, 0, M.acc, 32);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), M.sec);
+      body.name = 'Lamp body'; body.scale.set(w * 0.28, bodyH / 2, w * 0.28); body.position.y = 0.02 + bodyH / 2; g.add(body);
+      cyl(g, 'Neck', 0.012, 0.018, shadeY - 0.02 - bodyH + sh * 0.3, 0, 0.02 + bodyH, 0, M.acc, 16);
     } else {
-      cyl(g, 'Base', w * 0.35, w * 0.4, 0.03, 0, 0, 0, M.sec, 28);
-      cyl(g, 'Pole', 0.012, 0.012, h - sh, 0, 0.03, 0, M.sec, 10);
+      const br = Math.min(w * 0.38, 0.2);
+      cyl(g, 'Base', br, br * 1.05, 0.025, 0, 0, 0, M.sec, 40);
+      cyl(g, 'Base dome', br * 0.55, br * 0.95, 0.02, 0, 0.025, 0, M.sec, 40);
+      ring('Base trim', br * 1.02, 0.025, 0.005);
+      const poleH = shadeY + sh * 0.3 - 0.045;
+      cyl(g, 'Pole', 0.011, 0.014, poleH, 0, 0.045, 0, M.sec, 16);
+      for (const [name, f] of [['Lower collar', 0.12], ['Middle collar', 0.55]]) cyl(g, name, 0.02, 0.02, 0.03, 0, 0.045 + poleH * f, 0, M.acc, 20);
+      cyl(g, 'Shade holder', 0.022, 0.016, 0.05, 0, shadeY + sh * 0.3 - 0.05, 0, M.acc, 20);
     }
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(Math.min(0.045, w * 0.09), 16, 12),
+      new THREE.MeshStandardMaterial({ color: '#fff7e0', emissive: new THREE.Color('#ffe2a8'), emissiveIntensity: 1.6 }));
+    bulb.name = 'Bulb'; bulb.position.y = shadeY + sh * 0.42; g.add(bulb);
     if (o.shade === 'globe') {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(Math.min(w, sh * 1.2) / 2, 28, 20),
-        material('#fff6dc', 'glass', { emissive: new THREE.Color('#ffe9b0'), emissiveIntensity: 0.9, opacity: 0.85 }));
-      s.name = 'Globe shade'; s.position.y = h - Math.min(w, sh * 1.2) / 2; g.add(s);
+      const gr = Math.min(w, sh * 1.3) / 2;
+      const s = new THREE.Mesh(new THREE.SphereGeometry(gr, 32, 24),
+        material('#fff6dc', 'glass', { emissive: new THREE.Color('#ffe9b0'), emissiveIntensity: 0.9, opacity: 0.8 }));
+      s.name = 'Globe shade'; s.position.y = h - gr; g.add(s);
+      ring('Globe collar', gr * 0.35, h - 2 * gr + gr * 0.06, 0.008);
     } else {
-      cyl(g, o.shade === 'cone' ? 'Cone shade' : 'Drum shade', o.shade === 'cone' ? w * 0.12 : w * 0.42, w / 2, sh, 0, h - sh, 0, shadeMat, 36, true);
+      const rTop = o.shade === 'cone' ? w * 0.16 : w * 0.4, rBot = w / 2 - 0.008;
+      cyl(g, o.shade === 'cone' ? 'Cone shade' : 'Drum shade', rTop, rBot, sh, 0, shadeY, 0, shadeMat, 48, true);
+      ring('Shade bottom rim', rBot, shadeY);
+      ring('Shade top rim', rTop, h);
+      const fin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 12), M.acc);
+      fin.name = 'Finial'; fin.position.y = h - 0.018 + 0.012; fin.scale.y = 0.7; g.add(fin);
     }
   },
   plant(g, w, h, d, C) {

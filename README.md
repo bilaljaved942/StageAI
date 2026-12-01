@@ -13,7 +13,7 @@ It runs on `127.0.0.1` with no cloud service, no API key and no account. The edi
 | **Import 3D scene** | Load a [WorldBuilder](https://github.com/AdamRolander/WorldBuilder) `scene_lite.glb` (or any self-contained GLB). Every mesh becomes an independent, editable object with its textures. | Windows, macOS, Linux |
 | **WorldBuilder AI** | Runs the real upstream pipeline (Qwen3-VL → SAM 3 → SAM 3D Objects → WorldBuilder room fitting/placement/export) in a separate environment, then imports the result. | **Linux x86-64 + NVIDIA GPU with ~24 GB VRAM only** |
 
-Plus an **AI furniture designer**: describe any piece in a chat ("round oak dining table for 4", "white dresser with 6 drawers"), see it in 3D, ask for changes ("make it darker"), then add it to the room or save it to *My designs*. It runs on a free local model through [Ollama](https://ollama.com) (default `qwen3:8b`). The model picks the type, size, colours and options, and StageAI's code builds the geometry and checks the result (units, colours, counts, grounding, and keeping earlier wishes during changes). Pieces are built from simple shapes, so they look stylised rather than photo-real.
+Plus an **AI furniture designer**: describe any piece in a chat ("round oak dining table for 4", "white dresser with 6 drawers"), see it in 3D, ask for changes ("make it darker"), then add it to the room or save it to *My designs*. It uses [Groq](https://console.groq.com) (free key, default `openai/gpt-oss-120b`) when `GROQ_API_KEY` is set in `.env`, otherwise a free local model through [Ollama](https://ollama.com) (default `qwen3:8b`). The model picks the type, size, colours and options, and StageAI's code builds the geometry and checks the result (units, colours, counts, grounding, and keeping earlier wishes during changes). Pieces are built from simple shapes, so they look stylised rather than photo-real.
 
 StageAI never presents the guided layout or an imported example as a new AI reconstruction. When full AI isn't possible on a machine, the app lists each unmet requirement and how to fix it.
 
@@ -38,7 +38,7 @@ You can also double-click `launch.cmd`. Add `-Dev` to setup for test tools and t
 
 **AI room from a photo (optional):** `./setup.sh --ai` installs PyTorch, transformers and MoGe. The two models (~1.8 GB, MIT licence) download from Hugging Face the first time you build a room.
 
-**AI designer (optional):** install Ollama, then run `ollama pull qwen3:8b`. Everything else works without it, and the designer tells you what's missing.
+**AI designer (optional):** either put a free Groq key in `.env` (`GROQ_API_KEY=...`), or install Ollama and run `ollama pull qwen3:8b`. Everything else works without it, and the designer tells you what's missing.
 
 Setup needs Git. It uses `uv` (installed into `tools/uv` if missing) and a workspace-local Python 3.13 in `.venv`. It does not change PATH or the execution policy.
 
@@ -78,7 +78,7 @@ stageai/
   imaging.py     upload checks, EXIF→rotate→crop, floor homography
   glb.py         GLB validation, import normalization, export verification
   pipeline.py    capabilities/preflight, guided job, WorldBuilder subprocess, job queue
-  designer.py    AI furniture designer (Ollama), spec checks, My designs library
+  designer.py    AI furniture designer (Groq or Ollama), spec checks, My designs library
   server.py      FastAPI routes + local-only origin guard + static editor
   static/        buildless editor: index.html, style.css, app.js, viewer.js,
                  furniture.js, designs.js, designer-ui.js, upload.js, api.js,

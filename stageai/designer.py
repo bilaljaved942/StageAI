@@ -1,4 +1,5 @@
-"""AI furniture designer: a local LLM (Ollama, default qwen3:8b) turns a chat
+"""AI furniture designer: an LLM (Groq cloud when GROQ_API_KEY is set, otherwise
+local Ollama, default qwen3:8b) turns a chat
 request into a *parametric furniture spec*; the editor builds the 3D geometry
 from that spec. Code checks normalize units, colours, counts and grounding so
 a small model can't produce broken shapes. Saved designs form "My designs".
@@ -22,6 +23,8 @@ from . import storage
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 MODEL = os.environ.get("STAGEAI_LLM_MODEL", "qwen3:8b")
 LLM_TIMEOUT = int(os.environ.get("STAGEAI_LLM_TIMEOUT", 240))
+GROQ_URL = "https://api.groq.com/openai/v1"
+GROQ_MODEL = os.environ.get("STAGEAI_GROQ_MODEL", "openai/gpt-oss-120b")
 MAX_LIBRARY = 500
 
 TYPES = ("table", "desk", "chair", "stool", "bench", "sofa", "bed", "cabinet", "shelf", "lamp", "plant",
@@ -293,6 +296,8 @@ Fields:
 - material: main material, one of wood, fabric, leather, metal, glass, stone, plastic, ceramic.
 - colors: {"main": "#rrggbb", "secondary": "#rrggbb", "accent": "#rrggbb"} as hex codes.
   main = body/top/upholstery, secondary = legs/frame/base, accent = handles/details.
+  For lamps: main = SHADE colour, secondary = pole and base, accent = metal trim (brass, chrome...).
+  Put a named finish where it belongs: "brass lamp" -> brass (#b5964f) pole or trim, not a silver shade.
 - options (only the ones that matter for the type):
   top_shape rect|round|oval (tables, stools), legs four|pedestal|trestle|plinth|none|star,
   seats 1-5 (sofa, bench), arms true|false, back true|false, upholstered true|false,
@@ -308,6 +313,9 @@ Typical sizes (m): dining table 1.6x0.75x0.9, coffee table 1.1x0.42x0.6, side ta
 dining chair 0.46x0.88x0.52, armchair 0.8x0.9x0.85, sofa 3-seat 2.1x0.85x0.92, bed double 1.6x1.0x2.1,
 nightstand 0.5x0.55x0.4, dresser 1.2x0.85x0.5, wardrobe 1.2x2.1x0.6, bookcase 0.9x1.9x0.32,
 desk 1.3x0.75x0.65, floor lamp 0.45x1.6x0.45, rug 2.4x0.01x1.7.
+
+If the user asks for a nicer, more stylish or attractive look, pick a refined colour scheme (e.g. linen shade,
+dark bronze pole, brass accent) and fitting options; the 3D program adds the fine details itself.
 
 When the user asks for a change ("make it taller", "darker wood", "add drawers"), start from the CURRENT
 design you are given, change only what they asked, and keep everything else the same.
@@ -349,7 +357,35 @@ def _llm_schema() -> dict:
 _lock = threading.Lock()
 
 
+def _groq_key() -> str:
+    return os.environ.get("GROQ_API_KEY", "").strip()
+
+
+def active_model() -> str:
+    return f"groq/{GROQ_MODEL}" if _groq_key() else MODEL
+
+
+def _groq_status() -> dict:
+    base = {"model": active_model(), "url": GROQ_URL}
+    try:
+        r = requests.get(f"{GROQ_URL}/models", timeout=8, headers={"Authorization": f"Bearer {_groq_key()}"})
+    except requests.RequestException:
+        return {**base, "available": False, "message": "Groq could not be reached.", "fix": "Check your internet connection"}
+    if r.status_code in (401, 403):
+        return {**base, "available": False, "message": "The Groq key was rejected.",
+                "fix": "Put a valid GROQ_API_KEY in stageai/.env and restart"}
+    if r.status_code != 200:
+        return {**base, "available": False, "message": f"Groq returned an error ({r.status_code}).", "fix": "Try again later"}
+    ids = [m.get("id") for m in r.json().get("data", [])]
+    if GROQ_MODEL not in ids:
+        return {**base, "available": False, "message": f"Groq has no model {GROQ_MODEL}.",
+                "fix": "Set STAGEAI_GROQ_MODEL in .env to a model listed at console.groq.com"}
+    return {**base, "available": True, "message": "Ready", "fix": ""}
+
+
 def status() -> dict:
+    if _groq_key():
+        return _groq_status()
     try:
         r = requests.get(f"{OLLAMA_URL}/api/tags", timeout=3)
         r.raise_for_status()
@@ -363,7 +399,50 @@ def status() -> dict:
     return {"available": True, "model": MODEL, "url": OLLAMA_URL, "message": "Ready", "fix": ""}
 
 
+def _parse_json(content: str) -> dict:
+    content = re.sub(r"<think>.*?</think>", "", content or "", flags=re.S).strip()
+    try:
+        return json.loads(content)
+    except ValueError:
+        m = re.search(r"\{.*\}", content, re.S)
+        if m:
+            try:
+                return json.loads(m.group(0))
+            except ValueError:
+                pass
+    raise DesignerError("The AI answer was not valid JSON.", "bad_output", "Try again or rephrase.", 502)
+
+
+def _call_groq(messages: list[dict], schema: dict) -> dict:
+    """Groq's OpenAI-style chat API in JSON mode; the schema goes in the system message."""
+    msgs = [dict(m) for m in messages]
+    hint = "Answer with one JSON object that follows this JSON schema:\n" + json.dumps(schema)
+    if msgs and msgs[0]["role"] == "system":
+        msgs[0]["content"] += "\n\n" + hint
+    else:
+        msgs.insert(0, {"role": "system", "content": hint})
+    try:
+        r = requests.post(f"{GROQ_URL}/chat/completions", timeout=min(LLM_TIMEOUT, 90),
+                          headers={"Authorization": f"Bearer {_groq_key()}"},
+                          json={"model": GROQ_MODEL, "messages": msgs, "temperature": 0.3,
+                                "response_format": {"type": "json_object"}})
+    except requests.Timeout as e:
+        raise DesignerError("Groq took too long to answer.", "timeout", "Try again.", 504) from e
+    except requests.RequestException as e:
+        raise DesignerError("Could not reach Groq.", "llm_unavailable", "Check your internet connection.") from e
+    if r.status_code == 429:
+        raise DesignerError("The free Groq limit was reached for now.", "rate_limited", "Wait a minute and try again.", 429)
+    if r.status_code in (401, 403):
+        raise DesignerError("The Groq key was rejected.", "llm_unavailable",
+                            "Put a valid GROQ_API_KEY in stageai/.env and restart.")
+    if r.status_code != 200:
+        raise DesignerError(f"Groq returned an error: {r.text[:200]}", "llm_error", "Try again or rephrase.", 502)
+    return _parse_json(r.json()["choices"][0]["message"].get("content", ""))
+
+
 def call_llm(messages: list[dict], schema: Optional[dict] = None) -> dict:
+    if _groq_key():
+        return _call_groq(messages, schema or _llm_schema())
     try:
         r = requests.post(f"{OLLAMA_URL}/api/chat", timeout=LLM_TIMEOUT, json={
             "model": MODEL, "stream": False, "think": False, "format": schema or _llm_schema(),
@@ -376,18 +455,7 @@ def call_llm(messages: list[dict], schema: Optional[dict] = None) -> dict:
     if r.status_code != 200:
         st = status()
         raise DesignerError(f"The local AI returned an error: {r.text[:200]}", "llm_error", st["fix"], 502)
-    content = r.json().get("message", {}).get("content", "")
-    content = re.sub(r"<think>.*?</think>", "", content, flags=re.S).strip()
-    try:
-        return json.loads(content)
-    except ValueError:
-        m = re.search(r"\{.*\}", content, re.S)
-        if m:
-            try:
-                return json.loads(m.group(0))
-            except ValueError:
-                pass
-    raise DesignerError("The AI answer was not valid JSON.", "bad_output", "Try again or rephrase.", 502)
+    return _parse_json(r.json().get("message", {}).get("content", ""))
 
 
 NUM_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8}
@@ -527,7 +595,7 @@ def design(req: ChatRequest) -> dict:
     spec = apply_prompt_hints(spec, last, notes)
     reply = spec.summary or f"Here is your {spec.name.lower()}."
     return {"spec": spec.model_dump(), "reply": reply, "notes": notes, "seconds": round(time.time() - t0, 1),
-            "model": MODEL}
+            "model": active_model()}
 
 
 # ------------------------------------------------------------------ library
