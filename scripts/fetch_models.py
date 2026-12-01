@@ -16,7 +16,45 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import requests
+try:
+    import requests
+except ImportError:  # e.g. a bare build machine: fall back to the standard library
+    requests = None
+import urllib.error
+import urllib.request
+
+
+class _Resp:
+    def __init__(self, status: int, content: bytes):
+        self.status_code, self.content = status, content
+        self.ok = 200 <= status < 300
+
+    def json(self):
+        return json.loads(self.content)
+
+    def raise_for_status(self):
+        if not self.ok:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+
+class UrllibSession:
+    """The tiny part of requests.Session this script uses."""
+    def __init__(self):
+        self.headers: dict[str, str] = {}
+
+    def get(self, url: str, timeout: float = 60):
+        r = urllib.request.Request(url, headers=self.headers)
+        try:
+            with urllib.request.urlopen(r, timeout=timeout) as f:
+                return _Resp(f.status, f.read())
+        except urllib.error.HTTPError as e:
+            return _Resp(e.code, b"")
+
+
+def make_session():
+    s = requests.Session() if requests else UrllibSession()
+    s.headers.update(HEADERS)
+    return s
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "stageai" / "catalog" / "models.json"
@@ -74,12 +112,12 @@ def gltf_bounds(gltf: dict) -> tuple[list[float], list[float]]:
     return lo, hi
 
 
-def check_size(mid: str, size: list[float], session: requests.Session) -> list[float]:
+def check_size(mid: str, size: list[float], session) -> list[float]:
     """A few files are authored in other units (e.g. 10x too big). Poly Haven lists each model's real size
     (mm); when every side is off by the same factor, scale the file's own size by it."""
     try:
         dims = session.get(INFO.format(id=mid), timeout=30).json().get("dimensions")
-    except (requests.RequestException, ValueError):
+    except Exception:  # network or JSON problem: keep the measured size
         return size
     if not dims or len(dims) != 3:
         return size
@@ -96,9 +134,9 @@ def check_size(mid: str, size: list[float], session: requests.Session) -> list[f
     return size
 
 
-def fetch(entry: dict, res: str, session: requests.Session) -> str:
+def fetch(entry: dict, res: str, session, out: Path = OUT) -> str:
     mid = entry["id"]
-    d = OUT / mid
+    d = out / mid
     if (d / "meta.json").exists():
         meta = json.loads((d / "meta.json").read_text())
         if not meta.get("size_checked"):
@@ -139,7 +177,7 @@ def main() -> int:
     if a.only:
         models = [m for m in models if m["id"] in a.only]
     OUT.mkdir(parents=True, exist_ok=True)
-    s = requests.Session(); s.headers.update(HEADERS)
+    s = make_session()
     failed = 0
     with ThreadPoolExecutor(6) as ex:
         for m, res in zip(models, ex.map(lambda m: _safe(m, a.res, s), models)):

@@ -22,3 +22,7 @@ Thumbs.db
 stageai/static/models/
 # local test photos (unknown licenses, do not commit)
 sample_photos/
+
+# web demo build output
+dist/
+.vercel/

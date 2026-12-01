@@ -139,8 +139,8 @@ export class DesignerDialog {
     $('chatSend').disabled = b || this.available === false;
     $('chatInput').disabled = b;
     for (const x of $('chatExamples').querySelectorAll('button')) x.disabled = b;
-    $('pvAdd').disabled = b || !this.spec;
-    $('pvSave').disabled = b || !this.spec;
+    $('pvAdd').disabled = b || !this.spec || !this.previewReady;
+    $('pvSave').disabled = b || !this.spec || !this.previewReady;
   }
 
   async save() {
@@ -198,6 +198,7 @@ export class DesignerDialog {
     }
     $('previewEmpty').hidden = !!spec;
     $('previewInfo').hidden = !spec;
+    this.previewReady = false;
     $('pvAdd').disabled = true; $('pvSave').disabled = true; // enabled once the piece is shown
     if (!spec) { this.shown = null; return; }
     let built = null;
@@ -212,7 +213,6 @@ export class DesignerDialog {
     if (built) built.userData.shared = true; // geometry and textures belong to the model cache
     this.obj = built || buildDesign(spec);
     this.scene.add(this.obj);
-    $('pvAdd').disabled = false; $('pvSave').disabled = false;
     const sphere = new THREE.Box3().setFromObject(this.obj).getBoundingSphere(new THREE.Sphere());
     // A change to the same piece keeps the camera, so "shorter" or "wider" is visible.
     const prev = this.shown;
@@ -238,6 +238,8 @@ export class DesignerDialog {
     const ul = $('pvNotes');
     ul.innerHTML = '';
     for (const n of notes) { const li = document.createElement('li'); li.textContent = n; ul.append(li); }
+    this.previewReady = true;
+    $('pvAdd').disabled = this.busy; $('pvSave').disabled = this.busy; // last: everything above is shown
   }
 
   startRender() {

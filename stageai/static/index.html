@@ -92,6 +92,7 @@
       <p>Start from a photo, an empty room or a 3D file. Furnish it, then download it.</p>
       <div class="start-cards" data-starts></div>
       <button class="link" data-start="projects">or open a room you saved before</button>
+      <p class="web-note">Web demo: rooms are saved in this browser. AI room from a photo needs the <a href="https://github.com/bilaljaved942/StageAI/tree/3d-studio" target="_blank" rel="noopener">desktop app</a>.</p>
     </div>
 
     <div id="walkHint" class="walk-hint" hidden>Walking · <b>W S</b> forward/back · <b>A D</b> sideways · <b>drag</b> or <b>← →</b> to turn · <b>Esc</b> to stop</div>
@@ -172,7 +173,7 @@
 <footer class="statusbar">
   <span id="statusText">Ready</span>
   <span id="objCount">0 objects</span>
-  <span class="muted">Sizes in metres · saved on this computer</span>
+  <span class="muted" id="storageNote">Sizes in metres · saved on this computer</span>
 </footer>
 
 <div id="toasts" class="toasts" aria-live="polite"></div>
@@ -245,7 +246,7 @@
   <div class="modal-head"><h2 id="newRoomTitle">Start a new room</h2><button class="icon-btn" data-close aria-label="Close">×</button></div>
   <div class="modal-body">
     <div class="start-cards stacked" data-starts></div>
-    <label class="link small">Open a .stageai room file<input class="bundle-input" type="file" accept=".stageai,.zip" hidden></label>
+    <label class="link small bundle-only">Open a .stageai room file<input class="bundle-input" type="file" accept=".stageai,.zip" hidden></label>
   </div>
 </dialog>
 
@@ -283,7 +284,7 @@
   <div class="modal-body">
     <div class="row-actions">
       <button class="btn" id="projBlank">New blank room</button>
-      <label class="btn">Open a .stageai file<input id="bundleInput" type="file" accept=".stageai,.zip" hidden></label>
+      <label class="btn bundle-only">Open a .stageai file<input id="bundleInput" type="file" accept=".stageai,.zip" hidden></label>
     </div>
     <div id="projectList" class="project-list"></div>
   </div>

@@ -18,7 +18,12 @@
     "couch",
     "victorian"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.5715,
+    0.7965,
+    0.658
+   ]
   },
   {
    "id": "sofa_02",
@@ -36,7 +41,12 @@
     "leather",
     "fabric"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.8072,
+    0.7095,
+    0.8178
+   ]
   },
   {
    "id": "sofa_03",
@@ -55,7 +65,12 @@
     "manor",
     "victorian"
    ],
-   "author": "Fran Calvente"
+   "author": "Fran Calvente",
+   "dims": [
+    2.7312,
+    1.1183,
+    0.9251
+   ]
   },
   {
    "id": "ArmChair_01",
@@ -74,7 +89,12 @@
     "wood",
     "varnished"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    0.8484,
+    1.0651,
+    0.7658
+   ]
   },
   {
    "id": "GreenChair_01",
@@ -92,7 +112,12 @@
     "fabric",
     "decorative"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    0.6731,
+    1.0585,
+    0.6644
+   ]
   },
   {
    "id": "mid_century_lounge_chair",
@@ -111,7 +136,12 @@
     "interior design",
     "home decor"
    ],
-   "author": "Kuutti Siitonen"
+   "author": "Kuutti Siitonen",
+   "dims": [
+    1.0086,
+    1.1691,
+    1.1903
+   ]
   },
   {
    "id": "modern_arm_chair_01",
@@ -130,7 +160,12 @@
     "wooden",
     "lounge"
    ],
-   "author": "Vibrant Nordic"
+   "author": "Vibrant Nordic",
+   "dims": [
+    0.8203,
+    1.0229,
+    0.9866
+   ]
   },
   {
    "id": "Rockingchair_01",
@@ -149,7 +184,12 @@
     "rocking",
     "decorative"
    ],
-   "author": "Jorge Camacho"
+   "author": "Jorge Camacho",
+   "dims": [
+    0.7081,
+    0.9949,
+    0.8335
+   ]
   },
   {
    "id": "dining_chair_02",
@@ -166,7 +206,12 @@
     "fancy",
     "leather"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.4336,
+    0.9734,
+    0.5764
+   ]
   },
   {
    "id": "gallinera_chair",
@@ -183,7 +228,12 @@
     "old",
     "wooden"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    0.5808,
+    1.0337,
+    0.6039
+   ]
   },
   {
    "id": "SchoolChair_01",
@@ -200,7 +250,12 @@
     "chair",
     "school"
    ],
-   "author": "Ethan Place"
+   "author": "Ethan Place",
+   "dims": [
+    0.5659,
+    1.006,
+    0.6753
+   ]
   },
   {
    "id": "Ottoman_01",
@@ -219,7 +274,12 @@
     "interior design",
     "living room"
    ],
-   "author": "Caspian Fortune"
+   "author": "Caspian Fortune",
+   "dims": [
+    0.8846,
+    0.6243,
+    0.6211
+   ]
   },
   {
    "id": "bar_chair_round_01",
@@ -238,7 +298,12 @@
     "old",
     "vintage"
    ],
-   "author": "Dairon Sanchez"
+   "author": "Dairon Sanchez",
+   "dims": [
+    0.4832,
+    0.7505,
+    0.486
+   ]
   },
   {
    "id": "wooden_stool_01",
@@ -257,7 +322,12 @@
     "woodwork",
     "shop"
    ],
-   "author": "Kuutti Siitonen"
+   "author": "Kuutti Siitonen",
+   "dims": [
+    0.4254,
+    0.4374,
+    0.4424
+   ]
   },
   {
    "id": "painted_wooden_bench",
@@ -276,7 +346,12 @@
     "aged",
     "rustic"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.1649,
+    0.8893,
+    0.4965
+   ]
   },
   {
    "id": "modern_coffee_table_01",
@@ -295,7 +370,12 @@
     "deco",
     "clean"
    ],
-   "author": "Amin"
+   "author": "Amin",
+   "dims": [
+    0.6,
+    0.39,
+    1.2018
+   ]
   },
   {
    "id": "modern_coffee_table_02",
@@ -313,7 +393,12 @@
     "deco",
     "clean"
    ],
-   "author": "Amin"
+   "author": "Amin",
+   "dims": [
+    1.1991,
+    0.3692,
+    1.1997
+   ]
   },
   {
    "id": "coffee_table_round_01",
@@ -332,7 +417,12 @@
     "contemporary",
     "cocktail"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    1.3013,
+    0.491,
+    1.3013
+   ]
   },
   {
    "id": "CoffeeTable_01",
@@ -350,7 +440,12 @@
     "worn",
     "decorative"
    ],
-   "author": "Fernando Quinn"
+   "author": "Fernando Quinn",
+   "dims": [
+    1.54,
+    0.5232,
+    0.9728
+   ]
   },
   {
    "id": "industrial_coffee_table",
@@ -369,7 +464,12 @@
     "garage",
     "urban loft"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    0.7783,
+    0.6384,
+    0.7579
+   ]
   },
   {
    "id": "round_wooden_table_01",
@@ -387,7 +487,12 @@
     "dark",
     "old"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    1.3993,
+    1.005,
+    1.3993
+   ]
   },
   {
    "id": "round_wooden_table_02",
@@ -405,7 +510,12 @@
     "lounge",
     "dining"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    0.7962,
+    0.746,
+    0.7962
+   ]
   },
   {
    "id": "dining_table",
@@ -422,7 +532,12 @@
     "tapered-legs",
     "worn"
    ],
-   "author": "Aron \u0141yczek"
+   "author": "Aron \u0141yczek",
+   "dims": [
+    2.2559,
+    0.877,
+    1.3902
+   ]
   },
   {
    "id": "wooden_table_02",
@@ -439,7 +554,12 @@
     "natural",
     "simple"
    ],
-   "author": "Serhii Khromov"
+   "author": "Serhii Khromov",
+   "dims": [
+    1.1344,
+    0.7995,
+    0.706
+   ]
   },
   {
    "id": "metal_office_desk",
@@ -457,7 +577,12 @@
     "industrial",
     "rectangular"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    2.0,
+    0.7875,
+    0.9472
+   ]
   },
   {
    "id": "SchoolDesk_01",
@@ -476,7 +601,12 @@
     "student",
     "single-seat"
    ],
-   "author": "Ethan Place"
+   "author": "Ethan Place",
+   "dims": [
+    0.7118,
+    0.8826,
+    0.546
+   ]
   },
   {
    "id": "side_table_01",
@@ -495,7 +625,12 @@
     "bedroom",
     "shelf"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.55,
+    0.5507,
+    0.45
+   ]
   },
   {
    "id": "side_table_tall_01",
@@ -514,7 +649,12 @@
     "side",
     "table"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.384,
+    0.7612,
+    0.384
+   ]
   },
   {
    "id": "ClassicConsole_01",
@@ -531,7 +671,12 @@
     "victorian",
     "decorative"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.543,
+    0.9491,
+    0.5893
+   ]
   },
   {
    "id": "small_wooden_table_01",
@@ -547,7 +692,12 @@
     "table",
     "wooden"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    0.9162,
+    0.5331,
+    0.44
+   ]
   },
   {
    "id": "GothicBed_01",
@@ -564,7 +714,12 @@
     "wood",
     "decorative"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.4938,
+    1.5338,
+    2.04
+   ]
   },
   {
    "id": "old_bed_frame",
@@ -582,7 +737,12 @@
     "hospital",
     "traditional"
    ],
-   "author": "Luca B"
+   "author": "Luca B",
+   "dims": [
+    0.9047,
+    1.2015,
+    2.0017
+   ]
   },
   {
    "id": "vintage_day_bed",
@@ -601,7 +761,12 @@
     "sofa-bed",
     "matress"
    ],
-   "author": "Aron \u0141yczek"
+   "author": "Aron \u0141yczek",
+   "dims": [
+    1.9726,
+    1.1273,
+    0.8548
+   ]
   },
   {
    "id": "ClassicNightstand_01",
@@ -618,7 +783,12 @@
     "victorian",
     "decorative"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    0.5678,
+    0.7,
+    0.4242
+   ]
   },
   {
    "id": "painted_wooden_nightstand",
@@ -637,7 +807,12 @@
     "bedside",
     "bedroom"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    0.5046,
+    0.6155,
+    0.5087
+   ]
   },
   {
    "id": "modern_wooden_cabinet",
@@ -659,7 +834,12 @@
     "media",
     "low"
    ],
-   "author": "Patrik Pangerl"
+   "author": "Patrik Pangerl",
+   "dims": [
+    2.44,
+    0.6801,
+    0.52
+   ]
   },
   {
    "id": "drawer_cabinet",
@@ -676,7 +856,12 @@
     "metal",
     "modern"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    1.1411,
+    1.8813,
+    0.4881
+   ]
   },
   {
    "id": "GothicCommode_01",
@@ -694,7 +879,12 @@
     "furniture",
     "decorative"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.2014,
+    1.212,
+    0.5807
+   ]
   },
   {
    "id": "painted_wooden_cabinet",
@@ -715,7 +905,12 @@
     "white",
     "shabby"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    1.1947,
+    1.1819,
+    0.6166
+   ]
   },
   {
    "id": "vintage_cabinet_01",
@@ -734,7 +929,12 @@
     "varnished",
     "cupboard"
    ],
-   "author": "Rico Cilliers"
+   "author": "Rico Cilliers",
+   "dims": [
+    2.0218,
+    2.2351,
+    0.6698
+   ]
   },
   {
    "id": "WoodenTable_03",
@@ -752,7 +952,12 @@
     "metal",
     "shelf"
    ],
-   "author": "Gabriel Radi\u0107"
+   "author": "Gabriel Radi\u0107",
+   "dims": [
+    1.3269,
+    0.8301,
+    0.5753
+   ]
   },
   {
    "id": "wooden_bookshelf_worn",
@@ -771,7 +976,12 @@
     "rustic",
     "antique"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    1.374,
+    2.0634,
+    0.5813
+   ]
   },
   {
    "id": "Shelf_01",
@@ -790,7 +1000,12 @@
     "display",
     "wooden"
    ],
-   "author": "Gabriel Radi\u0107"
+   "author": "Gabriel Radi\u0107",
+   "dims": [
+    1.0034,
+    2.0803,
+    0.257
+   ]
   },
   {
    "id": "steel_frame_shelves_01",
@@ -807,7 +1022,12 @@
     "metal",
     "wood"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    1.0974,
+    2.1405,
+    0.5021
+   ]
   },
   {
    "id": "wooden_display_shelves_01",
@@ -825,7 +1045,12 @@
     "shelf",
     "bookshelf"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.3715,
+    1.5562,
+    1.0778
+   ]
   },
   {
    "id": "modern_ceiling_lamp_01",
@@ -844,7 +1069,12 @@
     "hanging lamp",
     "ceiling lamp"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.4316,
+    0.9516,
+    0.4317
+   ]
   },
   {
    "id": "Chandelier_01",
@@ -862,7 +1092,12 @@
     "ornate",
     "vintage"
    ],
-   "author": "Kirill Sannikov"
+   "author": "Kirill Sannikov",
+   "dims": [
+    0.7465,
+    0.7983,
+    0.8155
+   ]
   },
   {
    "id": "hanging_industrial_lamp",
@@ -880,7 +1115,12 @@
     "factory",
     "warehouse"
    ],
-   "author": "Kuutti Siitonen"
+   "author": "Kuutti Siitonen",
+   "dims": [
+    0.5496,
+    1.3554,
+    0.5496
+   ]
   },
   {
    "id": "desk_lamp_arm_01",
@@ -899,7 +1139,12 @@
     "light",
     "arm"
    ],
-   "author": "Yann Kervran, Kuutti Siitonen"
+   "author": "Yann Kervran, Kuutti Siitonen",
+   "dims": [
+    0.2017,
+    0.8926,
+    0.6139
+   ]
   },
   {
    "id": "industrial_wall_lamp",
@@ -917,7 +1162,12 @@
     "bunker",
     "mine"
    ],
-   "author": "Kuutti Siitonen"
+   "author": "Kuutti Siitonen",
+   "dims": [
+    0.2735,
+    0.4299,
+    0.1404
+   ]
   },
   {
    "id": "potted_plant_01",
@@ -936,7 +1186,12 @@
     "leaf",
     "green"
    ],
-   "author": "Rico Cilliers"
+   "author": "Rico Cilliers",
+   "dims": [
+    0.5874,
+    1.3502,
+    0.6336
+   ]
   },
   {
    "id": "potted_plant_02",
@@ -955,7 +1210,12 @@
     "green",
     "terracotta"
    ],
-   "author": "Rico Cilliers"
+   "author": "Rico Cilliers",
+   "dims": [
+    0.7012,
+    0.8412,
+    0.6574
+   ]
   },
   {
    "id": "potted_plant_04",
@@ -974,7 +1234,12 @@
     "plant",
     "decor"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.1679,
+    0.2675,
+    0.1848
+   ]
   },
   {
    "id": "ceramic_vase_01",
@@ -991,7 +1256,12 @@
     "fancy",
     "decor"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.2036,
+    0.4003,
+    0.2036
+   ]
   },
   {
    "id": "brass_vase_01",
@@ -1010,7 +1280,12 @@
     "old",
     "clean"
    ],
-   "author": "Rico Cilliers"
+   "author": "Rico Cilliers",
+   "dims": [
+    0.2273,
+    0.6925,
+    0.2273
+   ]
   },
   {
    "id": "ornate_mirror_01",
@@ -1029,7 +1304,12 @@
     "manor",
     "vintage"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.4865,
+    0.7442,
+    0.026
+   ]
   },
   {
    "id": "fancy_picture_frame_01",
@@ -1048,7 +1328,12 @@
     "antique",
     "fancy"
    ],
-   "author": "Rob Tuytel, Rico Cilliers"
+   "author": "Rob Tuytel, Rico Cilliers",
+   "dims": [
+    0.603,
+    0.4641,
+    0.02
+   ]
   },
   {
    "id": "hanging_picture_frame_01",
@@ -1065,7 +1350,12 @@
     "simple",
     "art"
    ],
-   "author": "James Ray Cock"
+   "author": "James Ray Cock",
+   "dims": [
+    0.594,
+    0.841,
+    0.0157
+   ]
   },
   {
    "id": "wall_clock",
@@ -1084,7 +1374,12 @@
     "modern",
     "office decor"
    ],
-   "author": "PierreB3D"
+   "author": "PierreB3D",
+   "dims": [
+    0.3205,
+    0.3205,
+    0.0472
+   ]
   },
   {
    "id": "vintage_grandfather_clock_01",
@@ -1103,7 +1398,12 @@
     "wooden",
     "ornate"
    ],
-   "author": "Yann Kervran, James Ray Cock"
+   "author": "Yann Kervran, James Ray Cock",
+   "dims": [
+    0.6256,
+    2.1906,
+    0.4266
+   ]
   },
   {
    "id": "Television_01",
@@ -1122,7 +1422,12 @@
     "television",
     "video"
    ],
-   "author": "Gabriel Radi\u0107"
+   "author": "Gabriel Radi\u0107",
+   "dims": [
+    0.6,
+    0.4568,
+    0.4708
+   ]
   },
   {
    "id": "vintage_microwave",
@@ -1139,7 +1444,12 @@
     "oven",
     "analog"
    ],
-   "author": "Adam Nekola"
+   "author": "Adam Nekola",
+   "dims": [
+    1.0737,
+    0.5258,
+    0.7456
+   ]
   },
   {
    "id": "electric_stove",
@@ -1158,7 +1468,12 @@
     "white",
     "cooking"
    ],
-   "author": "Kuutti Siitonen"
+   "author": "Kuutti Siitonen",
+   "dims": [
+    0.5026,
+    0.8587,
+    0.6476
+   ]
   },
   {
    "id": "ceiling_fan",
@@ -1177,7 +1492,12 @@
     "fan",
     "interior"
    ],
-   "author": "Ulan Cabanilla"
+   "author": "Ulan Cabanilla",
+   "dims": [
+    1.4629,
+    0.5163,
+    1.4629
+   ]
   }
  ]
 }

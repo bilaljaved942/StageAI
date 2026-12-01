@@ -149,10 +149,15 @@ def _catalog_cached(stamp: float) -> tuple[dict, ...]:
     out = []
     for m in entries:
         meta = MODELS_DIR / m["id"] / "meta.json"
-        if not MODEL_ID_RE.match(m["id"]) or not meta.exists():
+        if not MODEL_ID_RE.match(m["id"]):
             continue
         try:
-            dims = [float(x) for x in json.loads(meta.read_text())["dims"]]
+            if meta.exists():
+                dims = [float(x) for x in json.loads(meta.read_text())["dims"]]
+            elif os.environ.get("STAGEAI_WEB") and m.get("dims"):  # web build: models are on the static site
+                dims = [float(x) for x in m["dims"]]
+            else:
+                continue
         except (OSError, ValueError, KeyError):
             continue
         out.append({**m, "dims": dims, "url": f"models/{m['id']}/{m['id']}.gltf", "thumb": f"models/{m['id']}/thumb.png"})

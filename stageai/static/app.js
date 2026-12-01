@@ -20,7 +20,7 @@ const STARTS = [
   { key: 'photo', icon: 'i-camera', title: 'From a photo', text: 'Upload a photo of the room.' },
   { key: 'blank', icon: 'i-cube', title: 'Empty room', text: 'Start with a 5 × 4 m room.' },
   { key: 'glb', icon: 'i-import', title: 'Open a 3D scene', text: 'Open any .glb file.' },
-];
+].filter((s) => !(window.STAGEAI_WEB && s.key === 'glb')); // web demo: GLB import needs the desktop app
 
 const state = {
   pid: null, scene: null, saved: null, history: [], future: [], selected: null,
@@ -772,7 +772,7 @@ async function showProjects() {
       row.innerHTML = `${p.thumbnail ? `<img alt="" src="${assetUrl(p.id, p.thumbnail)}">` : '<div class="ph"></div>'}
         <div class="meta"><b>${esc(p.name)}</b><span>${p.objects} objects · ${when}</span></div>
         <div class="acts"><button class="btn small primary" data-a="open">Open</button>
-        <a class="btn small" data-a="dl" href="/api/projects/${p.id}/bundle" title="Download a .stageai file to back up or share">Back up</a>
+        ${window.STAGEAI_WEB ? '' : `<a class="btn small" data-a="dl" href="/api/projects/${p.id}/bundle" title="Download a .stageai file to back up or share">Back up</a>`}
         <button class="btn small danger" data-a="del" aria-label="Delete ${esc(p.name)}">Delete</button></div>`;
       row.querySelector('[data-a="open"]').addEventListener('click', async () => { dlg.close(); await openProject(p.id); });
       row.querySelector('[data-a="del"]').addEventListener('click', async () => {
@@ -908,6 +908,10 @@ function onKey(e) {
 
 // ------------------------------------------------------------------ init
 function bind() {
+  if (window.STAGEAI_WEB) {
+    document.body.classList.add('web');
+    $('storageNote').textContent = 'Sizes in metres · rooms are saved in this browser';
+  }
   renderStartCards();
   document.addEventListener('click', (e) => {
     const s = e.target.closest('[data-start]');

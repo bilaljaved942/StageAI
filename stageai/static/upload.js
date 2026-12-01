@@ -162,7 +162,7 @@ export class PhotoDialog {
     const p3dRadio = this.dlg.querySelector('input[value="photo3d"]');
     const p3d = this.p3dOk();
     p3dRadio.disabled = !p3d;
-    $('p3dIssues').innerHTML = p3d ? '' : `<li>${cap ? 'Install the AI room models (requirements-photo3d.txt).' : 'Checking this computer…'}</li>`;
+    $('p3dIssues').innerHTML = p3d ? '' : `<li>${cap?.web ? 'Needs the desktop app.' : cap ? 'Install the AI room models (requirements-photo3d.txt).' : 'Checking this computer…'}</li>`;
     if (!p3d && p3dRadio.checked) this.dlg.querySelector('input[value="guided"]').checked = true;
     const ai = aiRadio.checked;
     const auto = p3dRadio.checked;

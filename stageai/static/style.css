@@ -609,3 +609,8 @@ input:focus, select:focus { border-color: var(--ink); outline: 3px solid var(--h
   .toolbar-actions .sep { display: none; }
 }
 .lib-card .card-acts button.del-btn { flex: none; width: 30px; font-size: 0; gap: 0; }
+/* web demo */
+.web-note { display: none; margin-top: 22px !important; font-size: 14px !important; color: var(--text-2) !important; }
+.web-note a { color: var(--ink); font-weight: 700; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+body.web .web-note { display: block; }
+body.web .bundle-only { display: none !important; }
