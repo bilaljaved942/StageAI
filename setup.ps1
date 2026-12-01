@@ -68,6 +68,9 @@ if ($head -ne $WbCommit) {
 
 Step 'Vendoring Three.js r160 for offline use'
 & $py scripts\fetch_assets.py
+Write-Host "==> Downloading ready-made furniture models (Poly Haven, CC0, about 100 MB)"
+& $py scripts\fetch_models.py
+if ($LASTEXITCODE -ne 0) { Write-Warning "Some models did not download; run scripts\fetch_models.py again later" }
 if ($LASTEXITCODE) { throw 'Asset download failed.' }
 
 if ($Dev) {

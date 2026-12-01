@@ -25,7 +25,7 @@ const STARTS = [
 const state = {
   pid: null, scene: null, saved: null, history: [], future: [], selected: null,
   cap: null, original: null, settings: null, category: 'All', saving: false, editSnap: null,
-  library: [], arranged: false, exported: false, everSaved: false,
+  library: [], models: [], arranged: false, exported: false, everSaved: false,
 };
 
 const store = {
@@ -274,8 +274,8 @@ function findFreeSpot(o) {
   if (best) { o.position[0] = +best[0].toFixed(3); o.position[2] = +best[1].toFixed(3); }
 }
 
-function placeNew(o, label) {
-  findFreeSpot(o);
+function placeNew(o, label, mount = 'floor') {
+  if (mount === 'floor') findFreeSpot(o);
   const big = footprintClamp(o);
   commit((s) => s.objects.push(o));
   select(o.id);
@@ -297,6 +297,8 @@ function addFurniture(kind) {
 
 function addDesign(spec) {
   if (!state.scene) { toast('Start a room first with “New room”, then add your design.', 'warn'); return; }
+  const m = spec.model && MODEL_BY_ID(spec.model);
+  if (m) { addModel(m, { name: spec.name, dims: [spec.width, spec.height, spec.depth], tint: spec.tint }); return; }
   const o = { id: newId(), name: spec.name.slice(0, 120), kind: 'design', group: DESIGN_GROUP[spec.type] || 'furniture',
     position: [0, spec.options?.elevation || 0, 0], rotation: 0, dimensions: [spec.width, spec.height, spec.depth],
     color: spec.colors.main, asset: null, mesh_name: null, visible: true, design: spec,
@@ -490,9 +492,9 @@ function renderProps() {
   if (!o) return;
   if (document.activeElement !== $('pName')) $('pName').value = o.name;
   $('pColor').disabled = !!o.asset;
-  $('pColor').value = o.color || '#888888';
+  $('pColor').value = (o.model ? o.tint : o.color) || (o.model ? '#ffffff' : '#888888');
   $('pColor').title = o.asset ? 'Imported objects keep their own textures' : 'Colour';
-  $('pKind').textContent = o.design ? 'AI design' : o.asset ? (o.group === 'structure' ? 'Room surface' : 'Imported') : (BY_KIND[o.kind]?.category || o.kind);
+  $('pKind').textContent = o.model ? 'Real 3D' : o.design ? 'AI design' : o.asset ? (o.group === 'structure' ? 'Room surface' : 'Imported') : (BY_KIND[o.kind]?.category || o.kind);
   fillTransform(o);
   $('pEvidence').textContent = o.evidence || '';
   const copy = JSON.parse(JSON.stringify(o));
@@ -503,8 +505,34 @@ function renderProps() {
 
 // ------------------------------------------------------------------ library
 async function loadLibrary() {
-  try { state.library = (await api.get('/api/library')).items; } catch { state.library = []; }
+  const [lib, mods] = await Promise.all([
+    api.get('/api/library').then((r) => r.items).catch(() => []),
+    api.get('/api/models').then((r) => r.models).catch(() => []),
+  ]);
+  state.library = lib; state.models = mods;
   renderLibrary();
+}
+
+const MODEL_BY_ID = (id) => state.models.find((m) => m.id === id);
+
+// Ready-made models: walls and ceilings get sensible heights; the rest stand on the floor.
+function mountPosition(o, mount) {
+  const room = state.scene.room;
+  if (mount === 'ceiling') o.position[1] = Math.max(0, room.height - o.dimensions[1]);
+  if (mount === 'wall') {
+    o.position[1] = Math.max(0, Math.min(room.height - o.dimensions[1], 1.55 - o.dimensions[1] / 2));
+    o.position[2] = -room.depth / 2 + o.dimensions[2] / 2 + 0.01;
+  }
+}
+
+function addModel(m, { name, dims, tint } = {}) {
+  if (!state.scene) { toast('Start a room first with “New room”.', 'warn'); return; }
+  const label = (name || m.name).slice(0, 120);
+  const o = { id: newId(), name: label, kind: 'model', group: m.group, position: [0, 0, 0], rotation: 0,
+    dimensions: dims ? [...dims] : [...m.dims], color: tint || null, asset: null, mesh_name: null, visible: true,
+    model: m.id, tint: tint || null, evidence: `Ready-made 3D model “${m.name}” from Poly Haven (CC0)${m.author ? `, by ${m.author}` : ''}` };
+  mountPosition(o, m.mount);
+  placeNew(o, label, m.mount);
 }
 
 function libCard({ key, title, sub, img, onAdd, badge, onDelete, onEdit, dataKind }) {
@@ -562,9 +590,19 @@ function renderLibrary() {
       const s = item.spec;
       if (q && !(`${s.name} ${s.type} ${item.prompt}`.toLowerCase().includes(q))) continue;
       let img = '';
-      try { img = designThumbnail(s); } catch { /* no WebGL */ }
+      const mm = s.model && MODEL_BY_ID(s.model);
+      if (mm) img = mm.thumb;
+      else try { img = designThumbnail(s); } catch { /* no WebGL */ }
       cards.push(libCard({ key: 'lib:' + item.id, title: s.name, sub: `${fmt(s.width, 1)} × ${fmt(s.height, 1)} × ${fmt(s.depth, 1)} m`,
         img, badge: '✦ AI', onAdd: () => addDesign(s), onDelete: () => deleteDesign(item), onEdit: () => designer.openWith(s) }));
+    }
+  }
+  if (state.category !== 'My designs') {
+    for (const m of state.models) {
+      if (state.category !== 'All' && m.category !== state.category) continue;
+      if (q && !(`${m.name} ${m.category} ${m.type} ${(m.tags || []).join(' ')}`.toLowerCase().includes(q))) continue;
+      cards.push(libCard({ key: 'model:' + m.id, dataKind: 'model:' + m.id, title: m.name, sub: `${m.dims.map((v) => fmt(v, 1)).join(' × ')} m`,
+        img: m.thumb, badge: 'Real 3D', onAdd: () => addModel(m) }));
     }
   }
   for (const a of LIBRARY) {
@@ -594,7 +632,9 @@ function bindProps() {
     commit(() => fn(o));
   };
   $('pName').addEventListener('change', change((o) => { const v = $('pName').value.trim(); if (v) o.name = v.slice(0, 120); }));
-  $('pColor').addEventListener('change', change((o) => { if (!o.asset) o.color = $('pColor').value; }));
+  $('pColor').addEventListener('change', change((o) => {
+    if (o.model) { o.tint = $('pColor').value; o.color = o.tint; } else if (!o.asset) o.color = $('pColor').value;
+  }));
   for (const [id, i] of [['pX', 0], ['pY', 1], ['pZ', 2]]) {
     $(id).addEventListener('change', change((o) => { const v = num(id); if (Number.isFinite(v)) { o.position[i] = v; footprintClamp(o); state.arranged = true; } }));
   }

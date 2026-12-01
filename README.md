@@ -13,7 +13,9 @@ It runs on `127.0.0.1` with no cloud service, no API key and no account. The edi
 | **Import 3D scene** | Load a [WorldBuilder](https://github.com/AdamRolander/WorldBuilder) `scene_lite.glb` (or any self-contained GLB). Every mesh becomes an independent, editable object with its textures. | Windows, macOS, Linux |
 | **WorldBuilder AI** | Runs the real upstream pipeline (Qwen3-VL → SAM 3 → SAM 3D Objects → WorldBuilder room fitting/placement/export) in a separate environment, then imports the result. | **Linux x86-64 + NVIDIA GPU with ~24 GB VRAM only** |
 
-Plus an **AI furniture designer**: describe any piece in a chat ("round oak dining table for 4", "white dresser with 6 drawers"), see it in 3D, ask for changes ("make it darker"), then add it to the room or save it to *My designs*. It uses [Groq](https://console.groq.com) (free key, default `openai/gpt-oss-120b`) when `GROQ_API_KEY` is set in `.env`, otherwise a free local model through [Ollama](https://ollama.com) (default `qwen3:8b`). The model picks the type, size, colours and options, and StageAI's code builds the geometry and checks the result (units, colours, counts, grounding, and keeping earlier wishes during changes). Pieces are built from simple shapes, so they look stylised rather than photo-real.
+Plus an **AI furniture designer**: describe any piece in a chat ("round oak dining table for 4", "white dresser with 6 drawers"), see it in 3D, ask for changes ("make it darker"), then add it to the room or save it to *My designs*. It uses [Groq](https://console.groq.com) (free key, default `openai/gpt-oss-120b`) when `GROQ_API_KEY` is set in `.env`, otherwise a free local model through [Ollama](https://ollama.com) (default `qwen3:8b`). When a **ready-made 3D model** matches ("grey sofa", "round dining table", "potted plant"), the AI picks it from the catalogue and StageAI resizes it (within ±25–35 % to keep its proportions) and recolours it if you asked for a colour. Only when nothing matches (e.g. a fridge) is the piece built from simple shapes, which looks stylised.
+
+**Ready-made models:** 64 real furniture models from [Poly Haven](https://polyhaven.com) (CC0, free for any use): sofas, armchairs, dining and coffee tables, desks, beds, dressers, bookcases, lamps, plants, mirrors, clocks and a few appliances. Setup downloads them (about 100 MB) into `stageai/static/models/`; run `.venv/bin/python scripts/fetch_models.py` to download or finish them later. They appear in the furniture list with a *Real 3D* badge.
 
 StageAI never presents the guided layout or an imported example as a new AI reconstruction. When full AI isn't possible on a machine, the app lists each unmet requirement and how to fix it.
 
@@ -48,7 +50,7 @@ The right panel shows **Your progress** (create → add furniture → arrange �
 
 1. **Start a room.** Click *New room*, then choose *From a photo*, *Empty room* or *Open a 3D scene*.
 2. **Photo rooms:** crop or rotate the photo. With **AI room** (the default when installed) just press *Build 3D room*; enter the ceiling height if you measured it. The room opens in **Photo view**, standing where the photo was taken (also in the *View* menu). With **Guided layout**, on step 2 drag the numbered dots to the floor corners: 1 back-left, 2 back-right, 3 front-right, 4 front-left. Enter the room size and tick *I measured these* if you measured it.
-3. **Add furniture:** use *Design with AI*, or pick from the 14-item library (sofa, lounge chair, coffee table, double bed, desk, wardrobe, sideboard, bookshelf, floor lamp, rug, plant, vase, door marker, window marker).
+3. **Add furniture:** use *Design with AI*, pick a *Real 3D* model, or pick from the 14 simple shapes (sofa, lounge chair, coffee table, double bed, desk, wardrobe, sideboard, bookshelf, floor lamp, rug, plant, vase, door marker, window marker).
 4. **Edit:** click an object. Drag the coloured arrows, or use the bar at the bottom (Move, Rotate, Resize, 90°, Copy, Delete). Name, colour, size and rotation are on the right, with the exact position under *Exact position*.
 5. **View:** 3D orbit, Top plan, Walk (W S forward/back, A D sideways, drag or ← → / Q E to turn, Esc to exit), wireframe, floor/wall/ceiling switches, automatic wall cut-away.
    Floor/wall/ceiling switches, snapping and wireframe are in the *View* menu.
@@ -66,6 +68,7 @@ The right panel shows **Your progress** (create → add furniture → arrange �
 - Dimensions are *estimated* unless you mark them *measured*.
 - Door and window markers are placed objects. **They do not cut holes in walls.**
 - Imported GLBs are flattened into independent meshes. Animation, original parenting, Draco and KTX2 are not supported. Multi-primitive meshes can become several objects.
+- Ready-made models come from a fixed catalogue: the AI can choose and recolour them but not change their shape. Recolouring keeps the texture detail but changes the main material only (e.g. a sofa's fabric). Poly Haven has no modern fridge, oven or washing machine.
 - Not included: non-rectangular rooms, wall handles or snapping, furniture collision, collision in imported rooms, automatic replacement of failed AI objects, texture editing, OBJ/FBX export.
 - **Full WorldBuilder inference has not been run successfully in this build.** The development machine was an Apple M1 Pro, which upstream cannot support. See [docs/GPU.md](docs/GPU.md) and [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 

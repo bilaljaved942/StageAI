@@ -1,0 +1,1183 @@
+{
+ "source": "Poly Haven (polyhaven.com), all models CC0 1.0",
+ "models": [
+  {
+   "id": "Sofa_01",
+   "name": "Classic cream sofa",
+   "category": "Seating",
+   "type": "sofa",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "prop",
+    "furniture",
+    "vintage",
+    "gothic",
+    "chair",
+    "couch",
+    "victorian"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "sofa_02",
+   "name": "Black tufted leather sofa",
+   "category": "Seating",
+   "type": "sofa",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "furniture",
+    "chair",
+    "prop",
+    "couch",
+    "leather",
+    "fabric"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "sofa_03",
+   "name": "Classic patterned three-seat sofa",
+   "category": "Seating",
+   "type": "sofa",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "chair",
+    "couch",
+    "seat",
+    "fancy",
+    "mansion",
+    "manor",
+    "victorian"
+   ],
+   "author": "Fran Calvente"
+  },
+  {
+   "id": "ArmChair_01",
+   "name": "Classic grey armchair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "gothic",
+    "vintage",
+    "chair",
+    "furniture",
+    "victorian",
+    "couch",
+    "wood",
+    "varnished"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "GreenChair_01",
+   "name": "Classic green armchair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "wood",
+    "gothic",
+    "furniture",
+    "chair",
+    "fabric",
+    "decorative"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "mid_century_lounge_chair",
+   "name": "Leather swivel lounge chair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wooden",
+    "leather",
+    "couch",
+    "lounge",
+    "architecture",
+    "modern",
+    "interior design",
+    "home decor"
+   ],
+   "author": "Kuutti Siitonen"
+  },
+  {
+   "id": "modern_arm_chair_01",
+   "name": "Leather and wood armchair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "leather",
+    "fancy",
+    "modern",
+    "chair",
+    "contemporary",
+    "wooden",
+    "lounge"
+   ],
+   "author": "Vibrant Nordic"
+  },
+  {
+   "id": "Rockingchair_01",
+   "name": "Rocking chair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "chair",
+    "vintage",
+    "prop",
+    "wood",
+    "furniture",
+    "rocking chair",
+    "rocking",
+    "decorative"
+   ],
+   "author": "Jorge Camacho"
+  },
+  {
+   "id": "dining_chair_02",
+   "name": "Leather dining chair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "modern",
+    "chair",
+    "seat",
+    "dining",
+    "fancy",
+    "leather"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "gallinera_chair",
+   "name": "Carved wooden chair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "antique",
+    "philippines",
+    "traditional",
+    "old",
+    "wooden"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "SchoolChair_01",
+   "name": "Plastic school chair",
+   "category": "Seating",
+   "type": "chair",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "prop",
+    "furniture",
+    "metal",
+    "plastic",
+    "chair",
+    "school"
+   ],
+   "author": "Ethan Place"
+  },
+  {
+   "id": "Ottoman_01",
+   "name": "Leather ottoman",
+   "category": "Seating",
+   "type": "stool",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "furniture",
+    "leather",
+    "chair",
+    "fabric",
+    "ottoman",
+    "upholstery",
+    "interior design",
+    "living room"
+   ],
+   "author": "Caspian Fortune"
+  },
+  {
+   "id": "bar_chair_round_01",
+   "name": "Wooden bar stool",
+   "category": "Seating",
+   "type": "stool",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "bar",
+    "pub",
+    "stool",
+    "tall",
+    "wooden",
+    "classical",
+    "old",
+    "vintage"
+   ],
+   "author": "Dairon Sanchez"
+  },
+  {
+   "id": "wooden_stool_01",
+   "name": "Rustic wooden stool",
+   "category": "Seating",
+   "type": "stool",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "worn",
+    "dirty",
+    "workshop",
+    "outdoor",
+    "stool",
+    "woodwork",
+    "shop"
+   ],
+   "author": "Kuutti Siitonen"
+  },
+  {
+   "id": "painted_wooden_bench",
+   "name": "Painted wooden bench",
+   "category": "Seating",
+   "type": "bench",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "old",
+    "wooden",
+    "worn",
+    "antique",
+    "farmhouse",
+    "aged",
+    "rustic"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "modern_coffee_table_01",
+   "name": "Concrete-top coffee table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "table",
+    "contemporary",
+    "modern",
+    "rectangular",
+    "stone",
+    "wood",
+    "deco",
+    "clean"
+   ],
+   "author": "Amin"
+  },
+  {
+   "id": "modern_coffee_table_02",
+   "name": "Geometric wooden coffee table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "contemporary",
+    "modern",
+    "rectangular",
+    "stone",
+    "wood",
+    "deco",
+    "clean"
+   ],
+   "author": "Amin"
+  },
+  {
+   "id": "coffee_table_round_01",
+   "name": "White round coffee table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "modern",
+    "marble",
+    "tea",
+    "coffee",
+    "metal",
+    "sleek",
+    "contemporary",
+    "cocktail"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "CoffeeTable_01",
+   "name": "Turquoise carved coffee table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "vintage",
+    "table",
+    "painted",
+    "old",
+    "worn",
+    "decorative"
+   ],
+   "author": "Fernando Quinn"
+  },
+  {
+   "id": "industrial_coffee_table",
+   "name": "Industrial metal coffee table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "metal",
+    "industrial",
+    "steel",
+    "rustic",
+    "workshop",
+    "metal frame",
+    "garage",
+    "urban loft"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "round_wooden_table_01",
+   "name": "Round pedestal dining table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "wooden",
+    "wood",
+    "polish",
+    "circle",
+    "dark",
+    "old"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "round_wooden_table_02",
+   "name": "Round side table with cabinet",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "antique",
+    "vintage",
+    "wooden",
+    "traditional",
+    "circle",
+    "lounge",
+    "dining"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "dining_table",
+   "name": "Dining table with tablecloth",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "scratched",
+    "cloth-covered",
+    "rectangular",
+    "tapered-legs",
+    "worn"
+   ],
+   "author": "Aron \u0141yczek"
+  },
+  {
+   "id": "wooden_table_02",
+   "name": "Wooden kitchen table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wooden",
+    "worn",
+    "village",
+    "rural",
+    "natural",
+    "simple"
+   ],
+   "author": "Serhii Khromov"
+  },
+  {
+   "id": "metal_office_desk",
+   "name": "Metal office desk",
+   "category": "Tables",
+   "type": "desk",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "vintage",
+    "metal",
+    "dirty",
+    "scratched",
+    "industrial",
+    "rectangular"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "SchoolDesk_01",
+   "name": "Small study desk",
+   "category": "Tables",
+   "type": "desk",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "table",
+    "school",
+    "desk",
+    "wood",
+    "metal",
+    "classroom",
+    "student",
+    "single-seat"
+   ],
+   "author": "Ethan Place"
+  },
+  {
+   "id": "side_table_01",
+   "name": "Wooden side table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "table",
+    "wood",
+    "minimalist",
+    "modern",
+    "decor",
+    "living room",
+    "bedroom",
+    "shelf"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "side_table_tall_01",
+   "name": "Tall plant stand table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "antique",
+    "worn",
+    "old",
+    "wood",
+    "side table",
+    "side",
+    "table"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "ClassicConsole_01",
+   "name": "Carved console table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "vintage",
+    "table",
+    "gothic",
+    "victorian",
+    "decorative"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "small_wooden_table_01",
+   "name": "Low wooden table",
+   "category": "Tables",
+   "type": "table",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "wood",
+    "small",
+    "table",
+    "wooden"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "GothicBed_01",
+   "name": "Carved wooden bed",
+   "category": "Bedroom",
+   "type": "bed",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "gothic",
+    "furniture",
+    "bed",
+    "wood",
+    "decorative"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "old_bed_frame",
+   "name": "Single bed",
+   "category": "Bedroom",
+   "type": "bed",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "rusty",
+    "metal",
+    "bedroom",
+    "vintage",
+    "antique",
+    "hospital",
+    "traditional"
+   ],
+   "author": "Luca B"
+  },
+  {
+   "id": "vintage_day_bed",
+   "name": "Day bed",
+   "category": "Bedroom",
+   "type": "bed",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "vintage",
+    "antique",
+    "wooden",
+    "couch",
+    "bench",
+    "sofa-bed",
+    "matress"
+   ],
+   "author": "Aron \u0141yczek"
+  },
+  {
+   "id": "ClassicNightstand_01",
+   "name": "Nightstand",
+   "category": "Bedroom",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "vintage",
+    "table",
+    "gothic",
+    "victorian",
+    "decorative"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "painted_wooden_nightstand",
+   "name": "Painted nightstand",
+   "category": "Bedroom",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "wooden",
+    "worn",
+    "vintage",
+    "antique",
+    "aged",
+    "bedside",
+    "bedroom"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "modern_wooden_cabinet",
+   "name": "Slatted wooden TV stand",
+   "category": "Storage",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "cabinet",
+    "wood",
+    "modern",
+    "minimalist",
+    "interrior",
+    "living room",
+    "contemporary",
+    "design",
+    "tv",
+    "media",
+    "low"
+   ],
+   "author": "Patrik Pangerl"
+  },
+  {
+   "id": "drawer_cabinet",
+   "name": "Industrial drawer unit",
+   "category": "Storage",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "furniture",
+    "shelf",
+    "drawer",
+    "metal",
+    "modern"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "GothicCommode_01",
+   "name": "Carved chest of drawers",
+   "category": "Storage",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "wood",
+    "table",
+    "gothic",
+    "shelf",
+    "furniture",
+    "decorative"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "painted_wooden_cabinet",
+   "name": "Distressed white cabinet",
+   "category": "Storage",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "worn",
+    "antique",
+    "wooden",
+    "vintage",
+    "colonial",
+    "farmhouse",
+    "storage",
+    "white",
+    "shabby"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "vintage_cabinet_01",
+   "name": "Vintage glass cabinet",
+   "category": "Storage",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "farmhouse",
+    "old",
+    "antique",
+    "fancy",
+    "wooden",
+    "varnished",
+    "cupboard"
+   ],
+   "author": "Rico Cilliers"
+  },
+  {
+   "id": "WoodenTable_03",
+   "name": "Rustic sideboard",
+   "category": "Storage",
+   "type": "cabinet",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "wood",
+    "prop",
+    "table",
+    "furniture",
+    "metal",
+    "shelf"
+   ],
+   "author": "Gabriel Radi\u0107"
+  },
+  {
+   "id": "wooden_bookshelf_worn",
+   "name": "Wooden bookcase",
+   "category": "Storage",
+   "type": "shelf",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "old",
+    "wooden",
+    "wood",
+    "worn",
+    "garage",
+    "shed",
+    "rustic",
+    "antique"
+   ],
+   "author": "Ulan Cabanilla"
+  },
+  {
+   "id": "Shelf_01",
+   "name": "Grey bookshelf",
+   "category": "Storage",
+   "type": "shelf",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "wood",
+    "shelf",
+    "furniture",
+    "storage",
+    "home",
+    "organization",
+    "display",
+    "wooden"
+   ],
+   "author": "Gabriel Radi\u0107"
+  },
+  {
+   "id": "steel_frame_shelves_01",
+   "name": "Steel shelving",
+   "category": "Storage",
+   "type": "shelf",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "commercial",
+    "modern",
+    "shelf",
+    "bookshelf",
+    "metal",
+    "wood"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "wooden_display_shelves_01",
+   "name": "Display shelves",
+   "category": "Storage",
+   "type": "shelf",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "modern",
+    "wood",
+    "pine",
+    "square",
+    "display",
+    "shelf",
+    "bookshelf"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "modern_ceiling_lamp_01",
+   "name": "Modern pendant lamp",
+   "category": "Lighting",
+   "type": "lamp",
+   "mount": "ceiling",
+   "group": "decor",
+   "tags": [
+    "lighting",
+    "light",
+    "modern",
+    "glass",
+    "round",
+    "hanging",
+    "hanging lamp",
+    "ceiling lamp"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "Chandelier_01",
+   "name": "Chandelier",
+   "category": "Lighting",
+   "type": "lamp",
+   "mount": "ceiling",
+   "group": "decor",
+   "tags": [
+    "lighting",
+    "ceiling",
+    "hanging",
+    "fixture",
+    "chandelier",
+    "ornate",
+    "vintage"
+   ],
+   "author": "Kirill Sannikov"
+  },
+  {
+   "id": "hanging_industrial_lamp",
+   "name": "Industrial pendant lamp",
+   "category": "Lighting",
+   "type": "lamp",
+   "mount": "ceiling",
+   "group": "decor",
+   "tags": [
+    "industrial lighting",
+    "hanging lamp",
+    "warehouse lighting",
+    "bunker",
+    "metal lamp",
+    "factory",
+    "warehouse"
+   ],
+   "author": "Kuutti Siitonen"
+  },
+  {
+   "id": "desk_lamp_arm_01",
+   "name": "Desk lamp",
+   "category": "Lighting",
+   "type": "lamp",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "industrial",
+    "lamp",
+    "mounted",
+    "fixed",
+    "desk",
+    "table",
+    "light",
+    "arm"
+   ],
+   "author": "Yann Kervran, Kuutti Siitonen"
+  },
+  {
+   "id": "industrial_wall_lamp",
+   "name": "Wall lamp",
+   "category": "Lighting",
+   "type": "lamp",
+   "mount": "wall",
+   "group": "decor",
+   "tags": [
+    "industrial",
+    "factory",
+    "warehouse",
+    "wall light",
+    "metal",
+    "bunker",
+    "mine"
+   ],
+   "author": "Kuutti Siitonen"
+  },
+  {
+   "id": "potted_plant_01",
+   "name": "Large potted plant",
+   "category": "Decor",
+   "type": "plant",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "potplant",
+    "plant",
+    "terracotta",
+    "pot",
+    "vase",
+    "medium",
+    "leaf",
+    "green"
+   ],
+   "author": "Rico Cilliers"
+  },
+  {
+   "id": "potted_plant_02",
+   "name": "Leafy potted plant",
+   "category": "Decor",
+   "type": "plant",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "potplant",
+    "plant",
+    "pot",
+    "vase",
+    "medium",
+    "leaf",
+    "green",
+    "terracotta"
+   ],
+   "author": "Rico Cilliers"
+  },
+  {
+   "id": "potted_plant_04",
+   "name": "Small succulent pot",
+   "category": "Decor",
+   "type": "plant",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "cactus",
+    "aloe",
+    "succulent",
+    "potplant",
+    "small",
+    "pot",
+    "plant",
+    "decor"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "ceramic_vase_01",
+   "name": "Ceramic vase",
+   "category": "Decor",
+   "type": "custom",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "pot",
+    "clean",
+    "tall",
+    "modern",
+    "fancy",
+    "decor"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "brass_vase_01",
+   "name": "Brass vase",
+   "category": "Decor",
+   "type": "custom",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "brass",
+    "antique",
+    "metal",
+    "ancient",
+    "artifact",
+    "vase",
+    "old",
+    "clean"
+   ],
+   "author": "Rico Cilliers"
+  },
+  {
+   "id": "ornate_mirror_01",
+   "name": "Ornate wall mirror",
+   "category": "Decor",
+   "type": "mirror",
+   "mount": "wall",
+   "group": "decor",
+   "tags": [
+    "decor",
+    "decoration",
+    "ornate",
+    "fancy",
+    "wealthy",
+    "mansion",
+    "manor",
+    "vintage"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "fancy_picture_frame_01",
+   "name": "Framed picture",
+   "category": "Decor",
+   "type": "custom",
+   "mount": "wall",
+   "group": "decor",
+   "tags": [
+    "art",
+    "vintage",
+    "old",
+    "dutch",
+    "painting",
+    "oil",
+    "antique",
+    "fancy"
+   ],
+   "author": "Rob Tuytel, Rico Cilliers"
+  },
+  {
+   "id": "hanging_picture_frame_01",
+   "name": "Hanging picture",
+   "category": "Decor",
+   "type": "custom",
+   "mount": "wall",
+   "group": "decor",
+   "tags": [
+    "modern",
+    "minimalist",
+    "clean",
+    "frame",
+    "simple",
+    "art"
+   ],
+   "author": "James Ray Cock"
+  },
+  {
+   "id": "wall_clock",
+   "name": "Wall clock",
+   "category": "Decor",
+   "type": "custom",
+   "mount": "wall",
+   "group": "decor",
+   "tags": [
+    "time",
+    "timepiece",
+    "watch",
+    "watchface",
+    "wall clock",
+    "analog",
+    "modern",
+    "office decor"
+   ],
+   "author": "PierreB3D"
+  },
+  {
+   "id": "vintage_grandfather_clock_01",
+   "name": "Grandfather clock",
+   "category": "Decor",
+   "type": "custom",
+   "mount": "floor",
+   "group": "decor",
+   "tags": [
+    "vintage",
+    "antique",
+    "fancy",
+    "time",
+    "clock",
+    "old",
+    "wooden",
+    "ornate"
+   ],
+   "author": "Yann Kervran, James Ray Cock"
+  },
+  {
+   "id": "Television_01",
+   "name": "Retro television",
+   "category": "Appliances",
+   "type": "custom",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "prop",
+    "furniture",
+    "metal",
+    "wood",
+    "tv",
+    "television",
+    "video"
+   ],
+   "author": "Gabriel Radi\u0107"
+  },
+  {
+   "id": "vintage_microwave",
+   "name": "Microwave",
+   "category": "Appliances",
+   "type": "custom",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "vintage",
+    "retro",
+    "wooden",
+    "70s",
+    "oven",
+    "analog"
+   ],
+   "author": "Adam Nekola"
+  },
+  {
+   "id": "electric_stove",
+   "name": "Electric heater stove",
+   "category": "Appliances",
+   "type": "custom",
+   "mount": "floor",
+   "group": "furniture",
+   "tags": [
+    "kitchen appliance",
+    "cooking equipment",
+    "stovetop",
+    "oven",
+    "cooktop",
+    "simple",
+    "white",
+    "cooking"
+   ],
+   "author": "Kuutti Siitonen"
+  },
+  {
+   "id": "ceiling_fan",
+   "name": "Ceiling fan",
+   "category": "Appliances",
+   "type": "custom",
+   "mount": "ceiling",
+   "group": "furniture",
+   "tags": [
+    "utility",
+    "ceiling",
+    "air circulation",
+    "ventilation",
+    "fixture",
+    "cooling",
+    "fan",
+    "interior"
+   ],
+   "author": "Ulan Cabanilla"
+  }
+ ]
+}

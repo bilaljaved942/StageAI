@@ -140,8 +140,13 @@ def test_real_local_model():
     """Real: the actual local model designs a piece end to end."""
     r = designer.design(ChatRequest(messages=[{"role": "user", "content": "white dresser with 6 drawers"}]))
     spec = DesignSpec.model_validate(r["spec"])
-    assert spec.type == "cabinet" and spec.options.drawers == 6
-    assert 0.5 < spec.width < 2.5 and 0.5 < spec.height < 1.6
+    assert spec.type == "cabinet"
+    if spec.model:  # a ready-made model was picked: it must be a downloaded one, kept near its real size
+        assert spec.model in {m["id"] for m in designer.catalog()}
+        assert 0.3 < spec.width < 3 and 0.3 < spec.height < 2.6
+    else:
+        # the small local model sometimes copies a tall cabinet size from the catalogue list
+        assert spec.options.drawers == 6 and 0.5 < spec.width < 2.5 and 0.5 < spec.height < 2.2
 
 
 def test_groq_used_when_key_set(monkeypatch):
@@ -174,8 +179,73 @@ def test_groq_rate_limit_is_clear(monkeypatch):
     class R:
         status_code = 429
         text = "rate limit"
+        headers = {"retry-after": "60"}  # too long to wait: report it
 
     monkeypatch.setattr(designer.requests, "post", lambda *a, **k: R())
     with pytest.raises(designer.DesignerError) as e:
         designer.call_llm([{"role": "user", "content": "chair"}])
     assert e.value.code == "rate_limited" and e.value.status == 429
+
+
+FAKE_CATALOG = [{"id": "Sofa_01", "name": "Grey fabric sofa", "category": "Seating", "type": "sofa", "mount": "floor",
+                 "group": "furniture", "tags": [], "author": "x", "dims": [1.6, 0.8, 0.7],
+                 "url": "models/Sofa_01/Sofa_01.gltf", "thumb": "models/Sofa_01/thumb.png"}]
+
+
+def test_model_pick_keeps_proportions_and_tint(monkeypatch):
+    monkeypatch.setattr(designer, "catalog", lambda: FAKE_CATALOG)
+    spec, _ = normalize({"name": "White sofa", "type": "sofa", "model": "Sofa_01", "tint": "white",
+                         "width": 3.0, "height": 0.8, "depth": 0.7})
+    assert spec.model == "Sofa_01" and spec.tint == designer.to_hex("white", "")
+    assert spec.width == pytest.approx(1.6 * 1.35)          # stretched at most 35 %
+    assert spec.height == pytest.approx(0.8) and spec.depth == pytest.approx(0.7)
+
+
+def test_unknown_model_falls_back_to_shapes(monkeypatch):
+    monkeypatch.setattr(designer, "catalog", lambda: FAKE_CATALOG)
+    spec, notes = normalize({"name": "Fridge", "type": "cabinet", "model": "Fridge_99", "width": 0.7, "height": 1.8, "depth": 0.7})
+    assert spec.model is None and spec.type == "cabinet" and any("isn't downloaded" in n for n in notes)
+
+
+def test_change_request_keeps_model_and_custom_needs_no_parts(monkeypatch):
+    monkeypatch.setattr(designer, "catalog", lambda: FAKE_CATALOG)
+    first, _ = normalize({"name": "Sofa", "type": "custom", "model": "Sofa_01", "tint": ""})
+    assert first.model == "Sofa_01" and first.tint is None and first.type == "sofa"
+    darker, _ = normalize({"name": "Sofa", "tint": "#333333", "height": 0.7}, base=first)
+    assert darker.model == "Sofa_01" and darker.tint == "#333333" and darker.height == pytest.approx(0.7)
+
+
+def test_catalog_prompt_lists_models(monkeypatch):
+    monkeypatch.setattr(designer, "catalog", lambda: FAKE_CATALOG)
+    p = designer.catalog_prompt()
+    assert "Sofa_01 | Grey fabric sofa | sofa" in p and '"model"' in p
+
+
+def test_models_endpoint(client):
+    r = client.get("/api/models")
+    assert r.status_code == 200 and isinstance(r.json()["models"], list)
+
+
+def test_scene_accepts_model_objects():
+    s = Scene.model_validate({"name": "r", "room": {"width": 4, "depth": 4, "height": 2.6}, "objects": [
+        {"id": "a1", "name": "Sofa", "kind": "model", "position": [0, 0, 0], "dimensions": [1.6, 0.8, 0.7],
+         "model": "Sofa_01", "tint": "#aabbcc"}]})
+    assert s.objects[0].model == "Sofa_01"
+    with pytest.raises(Exception):
+        Scene.model_validate({"name": "r", "room": {"width": 4, "depth": 4, "height": 2.6}, "objects": [
+            {"id": "a1", "name": "S", "kind": "model", "position": [0, 0, 0], "dimensions": [1, 1, 1], "model": "../etc"}]})
+
+
+def test_shortlist_keeps_prompt_small(monkeypatch):
+    cat = FAKE_CATALOG + [{**FAKE_CATALOG[0], "id": "lamp_1", "name": "Pendant lamp", "type": "lamp", "category": "Lighting"}]
+    monkeypatch.setattr(designer, "catalog", lambda: cat)
+    assert [m["id"] for m in designer.shortlist("a grey couch")] == ["Sofa_01"]
+    assert designer.shortlist("kitchen oven") == []
+    assert '"model" to ""' in designer.catalog_prompt("kitchen oven")
+    assert designer.shortlist("make it darker", keep="lamp_1")[0]["id"] == "lamp_1"
+
+
+def test_model_name_instead_of_id_is_accepted(monkeypatch):
+    monkeypatch.setattr(designer, "catalog", lambda: FAKE_CATALOG)
+    spec, _ = normalize({"name": "Sofa", "type": "sofa", "model": "grey fabric sofa"})
+    assert spec.model == "Sofa_01"

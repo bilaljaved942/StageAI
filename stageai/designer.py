@@ -13,6 +13,8 @@ import re
 import threading
 import time
 import uuid
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Literal, Optional
 
 import requests
@@ -24,6 +26,9 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 MODEL = os.environ.get("STAGEAI_LLM_MODEL", "qwen3:8b")
 LLM_TIMEOUT = int(os.environ.get("STAGEAI_LLM_TIMEOUT", 240))
 GROQ_URL = "https://api.groq.com/openai/v1"
+CATALOG_FILE = Path(__file__).resolve().parent / "catalog" / "models.json"
+MODELS_DIR = Path(__file__).resolve().parent / "static" / "models"
+MODEL_ID_RE = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
 GROQ_MODEL = os.environ.get("STAGEAI_GROQ_MODEL", "openai/gpt-oss-120b")
 MAX_LIBRARY = 500
 
@@ -115,6 +120,8 @@ class DesignSpec(BaseModel):
     options: Options = Field(default_factory=Options)
     parts: list[Part] = Field(default_factory=list, max_length=40)
     summary: str = Field(default="", max_length=300)
+    model: Optional[str] = Field(default=None, max_length=64)  # ready-made model id (catalog), else built from shapes
+    tint: Optional[str] = Field(default=None, max_length=7)    # recolour for a ready-made model, "#rrggbb"
 
     @field_validator("width", "height", "depth")
     @classmethod
@@ -122,6 +129,83 @@ class DesignSpec(BaseModel):
         if v is None or not math.isfinite(float(v)) or v <= 0 or v > 20:
             raise ValueError("dimensions must be between 0 and 20 m")
         return float(v)
+
+
+# ------------------------------------------------------------- ready-made models
+
+def _catalog_stamp() -> float:
+    try:
+        return max([CATALOG_FILE.stat().st_mtime] + [f.stat().st_mtime for f in MODELS_DIR.glob("*/meta.json")])
+    except OSError:
+        return 0.0
+
+
+@lru_cache(maxsize=4)
+def _catalog_cached(stamp: float) -> tuple[dict, ...]:
+    try:
+        entries = json.loads(CATALOG_FILE.read_text())["models"]
+    except (OSError, ValueError, KeyError):
+        return ()
+    out = []
+    for m in entries:
+        meta = MODELS_DIR / m["id"] / "meta.json"
+        if not MODEL_ID_RE.match(m["id"]) or not meta.exists():
+            continue
+        try:
+            dims = [float(x) for x in json.loads(meta.read_text())["dims"]]
+        except (OSError, ValueError, KeyError):
+            continue
+        out.append({**m, "dims": dims, "url": f"models/{m['id']}/{m['id']}.gltf", "thumb": f"models/{m['id']}/thumb.png"})
+    return tuple(out)
+
+
+def catalog() -> list[dict]:
+    """Ready-made models (Poly Haven, CC0) that are downloaded on this computer."""
+    return list(_catalog_cached(_catalog_stamp()))
+
+
+TYPE_WORDS = {
+    "sofa": "sofa couch settee loveseat", "chair": "chair armchair seat recliner lounge", "stool": "stool ottoman pouf footstool",
+    "bench": "bench", "table": "table coffee dining side console", "desk": "desk office study workstation",
+    "bed": "bed bedroom daybed", "cabinet": "cabinet dresser drawers drawer nightstand sideboard cupboard commode chest",
+    "shelf": "shelf shelves bookcase bookshelf rack", "lamp": "lamp light lighting chandelier pendant",
+    "plant": "plant plants potted greenery", "mirror": "mirror",
+}
+
+
+def _words(text: str) -> set[str]:
+    return {w.rstrip("s") for w in re.findall(r"[a-z]+", text.lower()) if len(w) > 2}
+
+
+def shortlist(text: str, keep: Optional[str] = None, limit: int = 12) -> list[dict]:
+    """The catalogue entries most related to the request, so the prompt stays small (free API limits)."""
+    want = _words(text)
+    scored = []
+    for m in catalog():
+        hay = _words(" ".join([m["name"], m["type"], m["category"], " ".join(m.get("tags", [])), TYPE_WORDS.get(m["type"], "")]))
+        score = len(want & hay) + (5 if m["id"] == keep else 0)
+        if score:
+            scored.append((score, m))
+    scored.sort(key=lambda t: -t[0])
+    return [m for _, m in scored[:limit]]
+
+
+def catalog_prompt(text: str = "", keep: Optional[str] = None) -> str:
+    items = shortlist(text, keep) if text else catalog()
+    if not items:
+        return ("\n\nNo ready-made model matches this request: set \"model\" to \"\" and \"tint\" to \"\"."
+                if catalog() else "")
+    lines = [f"{m['id']} | {m['name']} | {m['type']} | {m['dims'][0]:.2f}x{m['dims'][1]:.2f}x{m['dims'][2]:.2f}"
+             for m in items]
+    return ("\n\nREADY-MADE MODELS (real, detailed 3D models; id | name | type | width x height x depth m):\n"
+            + "\n".join(lines) +
+            "\n\nIf one of these is the same KIND of furniture the user wants (sofa for a sofa, armchair for an armchair, "
+            "table for a table...), set \"model\" to its id even if the style is not exact: a real model looks far better than "
+            "a piece built from shapes. Pick the closest style, and use \"tint\" for the colour they ask for. Keep its size unless the user asks for a "
+            "different size. Set \"tint\" to a hex colour ONLY if the user asks for a colour, otherwise \"\" "
+            "(keeps the model's real look). If nothing fits (e.g. a fridge when no fridge is listed), set \"model\" "
+            "to \"\" and describe the piece with type/options as usual. During a change request keep the same "
+            "model unless the user asks for a different piece.")
 
 
 # ------------------------------------------------------------- normalizing
@@ -180,6 +264,18 @@ def normalize(raw: dict, base: Optional[DesignSpec] = None) -> tuple[DesignSpec,
             t = "custom"
     if base is not None and raw.get("type") is None:
         t = base.type
+    cat = {m["id"]: m for m in catalog()}
+    model_id = raw.get("model") if "model" in raw else (base.model if base is not None else None)
+    model_id = str(model_id).strip() if model_id else None
+    if model_id and model_id not in cat:  # forgive case changes or the model's name instead of its id
+        key = model_id.lower()
+        model_id = next((i for i, m in cat.items() if key in (i.lower(), m["name"].lower())), model_id)
+    if model_id and model_id not in cat:
+        notes.append("The AI picked a ready-made model that isn't downloaded, so it was built from shapes.")
+        model_id = None
+    entry = cat.get(model_id) if model_id else None
+    if entry and entry["type"] in TYPES:
+        t = entry["type"]
     dims_raw = [_num(raw.get(k), 0) for k in ("width", "height", "depth")]
     f = _unit_factor(dims_raw)
     if f != 1.0:
@@ -226,10 +322,24 @@ def normalize(raw: dict, base: Optional[DesignSpec] = None) -> tuple[DesignSpec,
                        ("shade", ("drum", "cone", "globe")), ("pattern", ("plain", "border", "stripes"))):
         if data[k] not in allowed:
             data[k] = getattr(Options(), k)
-    if t == "table" and data["top_shape"] == "round":
+    if t == "table" and data["top_shape"] == "round" and not entry:
         dims[2] = dims[0] = round(max(dims[0], dims[2]), 3)
+    tint = None
+    if entry:
+        nat = entry["dims"]
+        same = base is not None and base.model == model_id
+        start = [base.width, base.height, base.depth] if same else nat
+        dims = []
+        for i, v in enumerate(dims_raw):
+            v = abs(v) * f
+            v = v if 0.01 <= v <= 8 else start[i]
+            dims.append(round(nat[i] * min(1.35, max(0.75, v / nat[i])), 3))  # keep the model's proportions
+        tv = raw.get("tint") if "tint" in raw else (base.tint if same else None)
+        tint = to_hex(tv, "") or None if tv else None
+    if not entry and cat and base is None:
+        notes.append("No ready-made 3D model matches this, so it was built from simple shapes.")
     parts: list[Part] = []
-    if t == "custom":
+    if t == "custom" and not entry:
         parts = normalize_parts(raw.get("parts"), f, material, colors, notes)
         if not parts and base is not None and base.parts:
             parts = [p.model_copy() for p in base.parts]
@@ -241,7 +351,7 @@ def normalize(raw: dict, base: Optional[DesignSpec] = None) -> tuple[DesignSpec,
         dims = [round(max(0.02, hi[i] - lo[i]), 3) for i in range(3)]
     spec = DesignSpec(name=str(raw.get("name") or "Custom piece")[:80], type=t, width=dims[0], height=dims[1],
                       depth=dims[2], material=material, colors=colors, options=Options(**data), parts=parts,
-                      summary=str(raw.get("summary") or "")[:300])
+                      summary=str(raw.get("summary") or "")[:300], model=model_id if entry else None, tint=tint)
     return spec, notes
 
 
@@ -348,7 +458,8 @@ def _llm_schema() -> dict:
             "shade": {"type": "string", "enum": ["drum", "cone", "globe"]},
             "pattern": {"type": "string", "enum": ["plain", "border", "stripes"]},
             "books": {"type": "boolean"}, "elevation": {"type": "number"}}},
-        "parts": {"type": "array", "items": part}, "summary": {"type": "string"}},
+        "parts": {"type": "array", "items": part}, "summary": {"type": "string"},
+        "model": {"type": "string"}, "tint": {"type": "string"}},
         "required": ["name", "type", "width", "height", "depth", "material", "colors", "summary"]}
 
 
@@ -413,7 +524,7 @@ def _parse_json(content: str) -> dict:
     raise DesignerError("The AI answer was not valid JSON.", "bad_output", "Try again or rephrase.", 502)
 
 
-def _call_groq(messages: list[dict], schema: dict) -> dict:
+def _call_groq(messages: list[dict], schema: dict, _retry: bool = True) -> dict:
     """Groq's OpenAI-style chat API in JSON mode; the schema goes in the system message."""
     msgs = [dict(m) for m in messages]
     hint = "Answer with one JSON object that follows this JSON schema:\n" + json.dumps(schema)
@@ -430,6 +541,14 @@ def _call_groq(messages: list[dict], schema: dict) -> dict:
         raise DesignerError("Groq took too long to answer.", "timeout", "Try again.", 504) from e
     except requests.RequestException as e:
         raise DesignerError("Could not reach Groq.", "llm_unavailable", "Check your internet connection.") from e
+    if r.status_code == 429 and _retry:
+        try:
+            wait = float(r.headers.get("retry-after", "0"))
+        except ValueError:
+            wait = 0
+        if 0 < wait <= 12:
+            time.sleep(wait)
+            return _call_groq(messages, schema, _retry=False)
     if r.status_code == 429:
         raise DesignerError("The free Groq limit was reached for now.", "rate_limited", "Wait a minute and try again.", 429)
     if r.status_code in (401, 403):
@@ -567,7 +686,8 @@ def design(req: ChatRequest) -> dict:
     user_turns = [m for m in req.messages if m.role == "user"]
     if not user_turns or not user_turns[-1].content.strip():
         raise DesignerError("Describe the furniture you want.", "empty_prompt", status=400)
-    msgs: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT}]
+    req_text = " ".join(m.content for m in user_turns[-3:]) + (f" {req.current.name} {req.current.type}" if req.current else "")
+    msgs: list[dict] = [{"role": "system", "content": SYSTEM_PROMPT + catalog_prompt(req_text, req.current.model if req.current else None)}]
     for m in req.messages[:-1][-8:]:
         msgs.append({"role": m.role, "content": m.content})
     last = user_turns[-1].content.strip()
@@ -579,7 +699,7 @@ def design(req: ChatRequest) -> dict:
     t0 = time.time()
     with _lock:  # one generation at a time on the local model
         raw = call_llm(msgs)
-        if str(raw.get("type", "")).lower() == "custom" and not raw.get("parts"):
+        if str(raw.get("type", "")).lower() == "custom" and not raw.get("parts") and not raw.get("model"):
             raw = ask_for_parts(raw, last)
         try:
             spec, notes = normalize(raw, req.current)
@@ -587,7 +707,7 @@ def design(req: ChatRequest) -> dict:
             msgs += [{"role": "assistant", "content": json.dumps(raw)[:4000]},
                      {"role": "user", "content": f"That was not usable ({str(e)[:200]}). Answer again with a valid design."}]
             raw = call_llm(msgs)
-            if str(raw.get("type", "")).lower() == "custom" and not raw.get("parts"):
+            if str(raw.get("type", "")).lower() == "custom" and not raw.get("parts") and not raw.get("model"):
                 raw = ask_for_parts(raw, last)
             spec, notes = normalize(raw, req.current)
     for earlier in user_turns[:-1]:  # keep explicit wishes from earlier turns ("round", "3 drawers")

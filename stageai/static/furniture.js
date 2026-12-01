@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const WOOD_DARK = '#5a3f2c';
 const METAL = '#2d3436';
 
-export const CATEGORIES = ['All', 'Seating', 'Tables', 'Bedroom', 'Storage', 'Lighting', 'Decor', 'Markers'];
+export const CATEGORIES = ['All', 'Seating', 'Tables', 'Bedroom', 'Storage', 'Lighting', 'Decor', 'Appliances', 'Markers'];
 
 export const LIBRARY = [
   { kind: 'sofa', name: 'Sofa', category: 'Seating', group: 'furniture', dims: [2.1, 0.85, 0.92], color: '#7d8a86' },

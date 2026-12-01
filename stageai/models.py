@@ -70,6 +70,8 @@ class SceneObject(BaseModel):
     asset: Optional[str] = None
     mesh_name: Optional[str] = Field(default=None, max_length=200)
     design: Optional[dict[str, Any]] = None  # AI-designed piece: parametric spec (see designer.py)
+    model: Optional[str] = Field(default=None, pattern=r"^[A-Za-z0-9_\-]{1,64}$")  # ready-made model (catalog id)
+    tint: Optional[str] = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")       # recolour for a ready-made model
     visible: bool = True
     evidence: str = Field(default="", max_length=500)
 

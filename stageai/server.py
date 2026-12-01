@@ -1,6 +1,8 @@
 """FastAPI app: local single-user API + the buildless static editor."""
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import re
 from contextlib import asynccontextmanager
@@ -10,7 +12,7 @@ from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, Form, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
@@ -57,6 +59,9 @@ async def local_only(request: Request, call_next):
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
     if request.url.path.startswith("/api/"):
         resp.headers.setdefault("Cache-Control", "no-store")
+    else:
+        # App files: always ask the server (cheap 304 via ETag), so an update never mixes old and new scripts.
+        resp.headers.setdefault("Cache-Control", "no-cache")
     return resp
 
 
@@ -275,6 +280,11 @@ async def designer_chat(req: designer.ChatRequest):
     return await run_in_threadpool(designer.design, req)
 
 
+@app.get("/api/models")
+def models_list():
+    return {"models": designer.catalog()}
+
+
 @app.get("/api/library")
 def library_list():
     return {"items": designer.list_library()}
@@ -293,9 +303,30 @@ def library_delete(item_id: str):
     return {"ok": True}
 
 
+def _versioned_index() -> str:
+    """index.html with every script and stylesheet URL tagged by a hash of the files, so a browser
+    can never run a stale copy of one module next to fresh copies of the others after an update."""
+    files = sorted([*STATIC.glob("*.js"), *STATIC.glob("vendor/*.js"), *STATIC.glob("*.css")])
+    h = hashlib.sha1()
+    for f in files:
+        st = f.stat()
+        h.update(f"{f.name}:{st.st_mtime_ns}:{st.st_size}".encode())
+    v = h.hexdigest()[:10]
+    imports = {"three": f"/vendor/three.module.js?v={v}"}
+    for f in files:
+        if f.suffix == ".js":
+            rel = f.relative_to(STATIC).as_posix()
+            imports[f"/{rel}"] = f"/{rel}?v={v}"
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    html = re.sub(r'<script type="importmap">.*?</script>',
+                  lambda _: '<script type="importmap">' + json.dumps({"imports": imports}) + "</script>", html, flags=re.S)
+    html = html.replace('src="app.js"', f'src="/app.js?v={v}"').replace('href="style.css"', f'href="/style.css?v={v}"')
+    return html
+
+
 @app.get("/")
 def index():
-    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+    return HTMLResponse(_versioned_index(), headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/", StaticFiles(directory=STATIC), name="static")

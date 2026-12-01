@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { api } from './api.js';
 import { buildDesign } from './designs.js';
+import { loadModel, buildModel } from './models.js';
 
 const $ = (id) => document.getElementById(id);
 const EXAMPLES = [
@@ -187,19 +188,31 @@ export class DesignerDialog {
     this.cam.updateProjectionMatrix();
   }
 
-  showPreview(spec, notes = []) {
+  async showPreview(spec, notes = []) {
     this.ensureRenderer();
+    const token = (this.pvToken = (this.pvToken || 0) + 1);
     if (this.obj) {
       this.scene.remove(this.obj);
-      this.obj.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } });
+      if (!this.obj.userData.shared) this.obj.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); for (const m of [].concat(o.material)) m.dispose(); } });
       this.obj = null;
     }
     $('previewEmpty').hidden = !!spec;
     $('previewInfo').hidden = !spec;
-    $('pvAdd').disabled = !spec; $('pvSave').disabled = !spec;
+    $('pvAdd').disabled = true; $('pvSave').disabled = true; // enabled once the piece is shown
     if (!spec) { this.shown = null; return; }
-    this.obj = buildDesign(spec);
+    let built = null;
+    if (spec.model) {
+      $('previewEmpty').hidden = false;
+      $('previewEmpty').textContent = 'Loading the 3D model…';
+      try { built = buildModel(await loadModel(spec.model), [spec.width, spec.height, spec.depth], spec.tint); } catch { built = null; }
+      if (token !== this.pvToken) return;
+      $('previewEmpty').hidden = true;
+      $('previewEmpty').innerHTML = 'Your design will appear here.<br><small>Drag to turn it around.</small>';
+    }
+    if (built) built.userData.shared = true; // geometry and textures belong to the model cache
+    this.obj = built || buildDesign(spec);
     this.scene.add(this.obj);
+    $('pvAdd').disabled = false; $('pvSave').disabled = false;
     const sphere = new THREE.Box3().setFromObject(this.obj).getBoundingSphere(new THREE.Sphere());
     // A change to the same piece keeps the camera, so "shorter" or "wider" is visible.
     const prev = this.shown;
@@ -220,7 +233,8 @@ export class DesignerDialog {
     }
     this.shown = spec;
     $('pvName').textContent = spec.name;
-    $('pvSize').textContent = `${spec.width.toFixed(2)} × ${spec.height.toFixed(2)} × ${spec.depth.toFixed(2)} m (W × H × D) · ${spec.material}`;
+    $('pvSize').textContent = `${spec.width.toFixed(2)} × ${spec.height.toFixed(2)} × ${spec.depth.toFixed(2)} m (W × H × D) · ` +
+      (spec.model ? 'real 3D model' + (spec.tint ? ', recoloured' : '') : `${spec.material}, built from shapes`);
     const ul = $('pvNotes');
     ul.innerHTML = '';
     for (const n of notes) { const li = document.createElement('li'); li.textContent = n; ul.append(li); }

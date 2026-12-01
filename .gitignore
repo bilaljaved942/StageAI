@@ -18,5 +18,7 @@ Thumbs.db
 .vscode/
 .idea/
 
+# ready-made models (downloaded by scripts/fetch_models.py)
+stageai/static/models/
 # local test photos (unknown licenses, do not commit)
 sample_photos/

@@ -6,6 +6,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { GLTFExporter } from './vendor/GLTFExporter.js';
 import { buildFurniture } from './furniture.js';
 import { buildDesign } from './designs.js';
+import { loadModel, buildModel } from './models.js';
 
 const BG = 0xeceeed;
 
@@ -367,7 +368,7 @@ export class Viewer {
     this.selBox.visible = false;
     for (const { root, data } of this.objects.values()) {
       this.objectsRoot.remove(root);
-      if (!data.asset) disposeTree(root);
+      if (!data.asset && !data.model) disposeTree(root);
     }
     this.objects.clear();
     this.clearShell();
@@ -473,15 +474,20 @@ export class Viewer {
     await Promise.all(assets.map(async (a) => {
       try { loaded.set(a, await this.loadGLB(a)); } catch (e) { console.warn('GLB load failed', a, e); loaded.set(a, null); }
     }));
+    const modelIds = [...new Set(data.objects.filter((o) => o.model).map((o) => o.model))];
+    await Promise.all(modelIds.map(async (id) => {
+      try { loaded.set('model:' + id, await loadModel(id)); } catch (e) { console.warn('Model load failed', id, e); loaded.set('model:' + id, null); }
+    }));
     if (token !== this.syncToken) return; // a newer sync superseded this one
     const seen = new Set();
     let reselect = false;
     for (const o of data.objects) {
       seen.add(o.id);
-      const key = JSON.stringify([o.kind, o.dimensions, o.color, o.asset, o.mesh_name, o.design || null]);
+      const key = JSON.stringify([o.kind, o.dimensions, o.color, o.asset, o.mesh_name, o.design || null, o.model || null, o.tint || null,
+        o.model ? !!loaded.get('model:' + o.model) : 0]);
       let entry = this.objects.get(o.id);
       if (!entry || entry.key !== key) {
-        if (entry) { this.objectsRoot.remove(entry.root); if (!entry.data.asset) disposeTree(entry.root); }
+        if (entry) { this.objectsRoot.remove(entry.root); if (!entry.data.asset && !entry.data.model) disposeTree(entry.root); }
         const root = this.makeObject(o, loaded);
         entry = { root, key, data: o };
         this.objects.set(o.id, entry);
@@ -498,7 +504,7 @@ export class Viewer {
       if (!seen.has(id)) {
         if (this.tc.object === entry.root) this.tc.detach();
         this.objectsRoot.remove(entry.root);
-        if (!entry.data.asset) disposeTree(entry.root);
+        if (!entry.data.asset && !entry.data.model) disposeTree(entry.root);
         this.objects.delete(id);
       }
     }
@@ -528,6 +534,13 @@ export class Viewer {
       } else {
         root.add(this.placeholder(o));
       }
+    } else if (o.model) {
+      const m = loaded.get('model:' + o.model);
+      if (m) {
+        const g = buildModel(m, o.dimensions, o.tint);
+        if (this.wireframe) g.traverse((n) => { if (n.isMesh) for (const mm of [].concat(n.material)) mm.wireframe = true; });
+        root.add(g);
+      } else root.add(this.placeholder(o));
     } else {
       const g = o.design ? buildDesign(o.design, o.dimensions, o.color) : buildFurniture(o.kind, o.dimensions, o.color);
       if (this.wireframe) g.traverse((m) => { if (m.isMesh) for (const mm of [].concat(m.material)) mm.wireframe = true; });

@@ -297,7 +297,7 @@ def main() -> int:
                 n0 = len(run.objects())
                 page.click("#pvAdd"); page.wait_for_timeout(800)
                 objs = run.objects()
-                run.check("design added to the room", len(objs) == n0 + 1 and objs[-1].get("design") is not None,
+                run.check("design added to the room", len(objs) == n0 + 1 and (objs[-1].get("design") or objs[-1].get("model")),
                           objs[-1].get("name", ""))
                 run.shot("08d-design-in-room")
                 page.keyboard.press("Control+s"); page.wait_for_selector("#saveState.ok")

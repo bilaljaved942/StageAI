@@ -41,6 +41,8 @@ if [ "$(git -C "$WB" rev-parse HEAD)" != "$WB_COMMIT" ]; then
 fi
 echo "==> Vendoring Three.js r160"
 .venv/bin/python scripts/fetch_assets.py
+echo "==> Downloading ready-made furniture models (Poly Haven, CC0, about 100 MB; skips ones you have)"
+.venv/bin/python scripts/fetch_models.py || echo "warning: some models did not download; run scripts/fetch_models.py again later"
 if [ $DEV = 1 ]; then .venv/bin/python scripts/fetch_test_scene.py; fi
 [ -f .env ] || cp .env.example .env
 echo; echo "Setup complete. Start StageAI with:  ./launch.sh"

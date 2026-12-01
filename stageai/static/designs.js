@@ -7,7 +7,7 @@ import { box, cyl, fit, shade, buildFurniture, renderThumb } from './furniture.j
 
 const PRESET = {
   wood: { roughness: 0.55, metalness: 0 }, fabric: { roughness: 0.95, metalness: 0 },
-  leather: { roughness: 0.45, metalness: 0 }, metal: { roughness: 0.3, metalness: 0.85 },
+  leather: { roughness: 0.45, metalness: 0 }, metal: { roughness: 0.35, metalness: 0.35 },
   glass: { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38 }, stone: { roughness: 0.6, metalness: 0 },
   plastic: { roughness: 0.4, metalness: 0 }, ceramic: { roughness: 0.25, metalness: 0 },
 };
